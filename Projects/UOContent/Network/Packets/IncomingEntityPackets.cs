@@ -62,6 +62,17 @@ public static class IncomingEntityPackets
     {
         var from = state.Mobile;
 
+        // Avallone (the owner, 2026-11-26): asking for your own paperdoll is not a - see AvalloneRules.
+        if (Server.Avallone.AvalloneRules.PaperdollSkipsActionWait)
+        {
+            var peek = reader;
+            if ((peek.ReadUInt32() & ~0x7FFFFFFF) != 0 && Server.Avallone.AvalloneRules.PaperdollMaySkip(from))
+            {
+                from.OnPaperdollRequest();
+                return;
+            }
+        }
+
         if (from.AccessLevel >= AccessLevel.Counselor || Core.TickCount - from.NextActionTime >= 0)
         {
             var value = reader.ReadUInt32();

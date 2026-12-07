@@ -38,6 +38,67 @@ public static class AvalloneRules
     // shard to Mondain's Legacy. Nothing else from that expansion (bark fragments, amber, elves) comes with it.
     public static bool ColoredWoods { get; set; }
 
+    // the owner, 2026-11-25: Stock lets empty bottles and blank scrolls
+    // go into a commodity deed only under Mondain's Legacy. With this on they can be deeded on this shard, so an
+    // alchemist's or a scribe's goods order (Avallone/Errands) can be filled. Nothing else of that expansion comes.
+    public static bool DeedBottlesAndScrolls { get; set; }
+
+    // the owner, 2026-11-25: asked whether to switch the stronger runic rolls on -. Without Mondain's Legacy a runic
+    // tool rolls weak properties (dull copper 10-35% strength; with it 40-100%). With this on, every runic tool on the
+    // shard - old and new - rolls at the Mondain's Legacy strengths. Read straight from the settings the first time it
+    // is wanted, because the table that uses it (CraftAttributeInfo) is built once, whenever it is first touched.
+    private static bool? _strongRunics;
+    public static bool StrongRunics =>
+        _strongRunics ??= ServerConfiguration.GetOrUpdateSetting("avallone.strongRunics", false);
+
+    // the owner, 2026-11-25
+    // Stock clears a pet's name the moment it is released (by its owner, or when it
+    // goes wild from hunger). With this on, a released animal keeps the name it was given, until someone tames and
+    // renames it or it is gone (a released animal is removed after three days, as stock).
+    public static bool KeepPetNameOnRelease { get; set; }
+
+    // the owner, 2026-11-26
+    // The client re-opens its saved windows at login by asking the server for each
+    // one, about a second apart, and the server refuses any "use" request that comes within the action wait (one
+    // second here) of the last one - the paperdoll's name and title only ever arrive in the answer to that request.
+    // With this on, asking for your OWN paperdoll is never refused by the action wait and does not start one, so the
+    // name and title always arrive and the next window is not refused either. (Likely cause from reading both sides'
+    // code; not yet watched happening.) Off = stock.
+    public static bool PaperdollSkipsActionWait { get; set; }
+
+    // Codex "Goods 3" N2: the skip has its own small limit, so a client that sends the request over and over gains
+    // nothing by it. A character's first request skips the action wait; another within this many milliseconds is an
+    // ordinary "use" again - answered or refused by the stock action wait, exactly as with the switch off.
+    public const int PaperdollRepeatMs = 500;
+    private sealed class Stamp { public long At; public bool Set; }
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Mobile, Stamp> _paperdollAt = new();
+
+    public static bool PaperdollMaySkip(Mobile m)
+    {
+        if (!PaperdollSkipsActionWait || m == null)
+        {
+            return false;
+        }
+
+        var stamp = _paperdollAt.GetOrCreateValue(m);
+        var now = Core.TickCount;
+        if (stamp.Set && now - stamp.At < PaperdollRepeatMs)
+        {
+            return false;
+        }
+
+        (stamp.At, stamp.Set) = (now, true);
+        return true;
+    }
+
+    internal static void AgePaperdollStampForTests(Mobile m, int ms)
+    {
+        if (_paperdollAt.TryGetValue(m, out var stamp))
+        {
+            stamp.At -= ms;
+        }
+    }
+
     // the owner, 2026-10-20: / monster corpses. A player's corpse lasts this long
     // before it turns to bones, and the bones this long before they vanish (stock: 7 and 7). Monster corpses keep 7.
     // the owner, 2026-10-20. Doom's lever puzzle (the lamp room) needs five living
@@ -79,6 +140,14 @@ public static class AvalloneRules
         ChampionsOnTrammel = ServerConfiguration.GetOrUpdateSetting("avallone.championsOnTrammel", true);
         FailedCraftLosesHalf = ServerConfiguration.GetOrUpdateSetting("avallone.failedCraftLosesHalf", true);
         ColoredWoods = ServerConfiguration.GetOrUpdateSetting("avallone.coloredWoods", true);
+        DeedBottlesAndScrolls = ServerConfiguration.GetOrUpdateSetting("avallone.deedBottlesAndScrolls", true);
+        logger.Information(
+            "Avallone rules: bottles and blank scrolls in commodity deeds {Deeds} (avallone.deedBottlesAndScrolls); runic tools roll {Runics} (avallone.strongRunics)",
+            DeedBottlesAndScrolls ? "on" : "off (stock)",
+            StrongRunics ? "at the stronger strengths" : "stock"
+        );
+        KeepPetNameOnRelease = ServerConfiguration.GetOrUpdateSetting("avallone.keepPetNameOnRelease", true);
+        PaperdollSkipsActionWait = ServerConfiguration.GetOrUpdateSetting("avallone.paperdollSkipsActionWait", true);
         SoloLeverPuzzle = ServerConfiguration.GetOrUpdateSetting("avallone.soloLeverPuzzle", true);
         OldHavenStart = ServerConfiguration.GetOrUpdateSetting("avallone.oldHavenStart", true);
         GuardsTakeChasers = ServerConfiguration.GetOrUpdateSetting("avallone.guardsTakeChasers", true);
@@ -141,6 +210,14 @@ public static class AvalloneRules
         logger.Information(
             "Avallone rules: guards take a monster that hit you outside town and follows you in: {Chasers} (avallone.guardsTakeChasers)",
             GuardsTakeChasers ? "on" : "off (stock)"
+        );
+        logger.Information(
+            "Avallone rules: a released pet {Name} (avallone.keepPetNameOnRelease)",
+            KeepPetNameOnRelease ? "keeps the name it was given" : "goes back to its plain name (stock)"
+        );
+        logger.Information(
+            "Avallone rules: a request for your own paperdoll {Wait} (avallone.paperdollSkipsActionWait)",
+            PaperdollSkipsActionWait ? "is never held up by the action wait" : "obeys the action wait (stock)"
         );
         // the owner, 2026-10-20. Treasures of Tokuno is set in Configuration/tot.json (stock: no file,
         // so no drops). Logged here so a restart shows whether it took.

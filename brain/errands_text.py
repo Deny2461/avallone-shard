@@ -15,7 +15,11 @@ ROUTES = ("kin", "cousin", "standin", "contact")
 KIND_ROUTES = {("word", "kin"), ("word", "cousin"), ("word", "standin"), ("ask_after", "kin"), ("ask_after", "cousin"),
                ("introduce", "contact")}
 SLOTS = ("S", "R", "rel", "rel_back", "a_trade", "town", "S_town", "O", "O_rel", "them", "their", "msg", "said",
-         "reported")
+         "reported", "good")
+# Build 2 (goods orders; Projects/Avallone-Goods-Errand-Design.md). The groups of the "goods" section of the lists, and
+# the only shape a good's spoken name may have - it is put into a spoken line, so it is checked like one.
+GOODS_GROUPS = ("ask", "yes", "wait", "wrong", "thanks", "bonus", "prize", "fifth", "hint", "greet")
+GOOD = re.compile(r"^[a-z][a-z' ]{1,29}$")
 SLOT = re.compile(r"\{([A-Za-z_]+)\}")
 KEY = re.compile(r"^[a-z_]+(\.[a-z_]+)*\.?[0-9]{1,2}$|^[am][0-9]{2}$")
 DIGIT = re.compile(r"\d")
@@ -86,6 +90,12 @@ def fact_digest(*, kind, route, sender, receiver, about, edge, line_key, line_ha
     return hashlib.sha256(canonical(record)).hexdigest()
 
 
+def goods_digest(*, sender, good, goods_version):
+    """Build 2: what a goods order asserts - who asks (id, name), for what good as it is spoken, under which approved
+    lines. The amount and the coin are the shard's own and are not here; the trade is checked afresh by the shard."""
+    return hashlib.sha256(canonical([SCHEMA, "goods", list(sender), good, int(goods_version)])).hexdigest()
+
+
 def answer_digest(*, receiver_id, receiver_name, trade, town, map_name, answer_key, answer_hash):
     """3.7: fixed on the row when the relative gives the answer. The trade and town exactly as they were named."""
     record = [SCHEMA, receiver_id, receiver_name, trade, town, map_name, answer_key, answer_hash]
@@ -102,6 +112,15 @@ def _entries(d):
     for group in ("msg", "yes", "no", "neutral", "answer", "return", "thanks", "reward", "as_heard"):
         for r in d.get(group, ()):       # "reward" and "as_heard": design v6 12.2 - spoken by the shard with no brain call
             yield group, "", r
+    for r in d.get("opening") or ():     # the opening lines (the owner, 2026-11-26): spoken by the shard with no brain call
+        yield "opening", "", r
+    for r in d.get("remarks") or ():     # the goods hint and the known-supplier greeting: the shard's own, no brain call
+        yield "remarks", "", r
+    goods = d.get("goods")
+    if isinstance(goods, dict):          # build 2: checked by the same rules - keys, slots, no digit, no coin word
+        for name in GOODS_GROUPS:
+            for r in goods.get(name) or ():
+                yield "goods", name, r
 
 
 def check_lists(d):
@@ -137,6 +156,22 @@ def check_lists(d):
     for group in ("msg", "yes", "no", "neutral", "answer", "return", "thanks", "reward", "as_heard"):
         if not d.get(group):
             raise Refused(f"no {group} line")
+    if "goods" in d:                                     # build 2: lists without the section know no goods orders
+        g = d["goods"]
+        if not isinstance(g, dict) or not isinstance(g.get("goods_version"), int) or g["goods_version"] < 1:
+            raise Refused("goods_version")
+        for name in GOODS_GROUPS:
+            if not g.get(name):
+                raise Refused(f"no goods {name} line")
+            for r in g[name]:
+                if set(SLOT.findall(r["text"])) - {"good"}:
+                    raise Refused(f"{r['key']}: a goods line may only use good")
+    for r in d.get("opening") or ():                     # fixed sentences the shard says itself: no slot to fill
+        if SLOT.search(r["text"]):
+            raise Refused(f"{r['key']}: an opening line has no slot")
+    for r in d.get("remarks") or ():
+        if SLOT.search(r["text"]):
+            raise Refused(f"{r['key']}: a remark has no slot")
     for group in ("reward", "as_heard"):                 # v6: one fixed sentence each, with no slot to fill
         if len(d[group]) != 1 or SLOT.search(d[group][0]["text"]):
             raise Refused(f"{group}: exactly one line, no slot")

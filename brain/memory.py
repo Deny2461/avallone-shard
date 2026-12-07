@@ -88,6 +88,11 @@ ERRAND_FACT_KEYS = {"v", "errand", "kind", "route", "sender_id", "sender_map", "
                     "receiver_map", "receiver_town", "played", "memory", "day", "head_start"}
 ERRAND_KIND_ROUTES = {("word", "kin"), ("word", "cousin"), ("word", "standin"), ("ask_after", "kin"),
                       ("ask_after", "cousin"), ("introduce", "contact")}
+# Build 2 (goods orders): facts version 2 - the townsperson who placed the order is the only person in it. There is no
+# receiver and none is made up (Codex "Goods 2" N9).
+GOODS_FACT_KEYS = {"v", "errand", "kind", "route", "sender_id", "sender_map", "sender_town", "played", "memory",
+                   "day", "good", "amount"}
+GOODS_GOOD = re.compile(r"^[A-Za-z]{1,40}$")
 ERRAND_RECEIPT_TABLE = """CREATE TABLE IF NOT EXISTS errand_receipt (
     event_id TEXT PRIMARY KEY,
     fingerprint TEXT NOT NULL,
@@ -111,6 +116,8 @@ def check_errand(ev):
         raise ValueError("errand: npc or character id")
     if not isinstance(ev.get("at_utc"), str) or not ev["at_utc"]:
         raise ValueError("errand: event time")
+    if isinstance(facts, dict) and facts.get("v") == 2 and not isinstance(facts.get("v"), bool):
+        return _check_goods(npc, facts)
     if not isinstance(facts, dict) or set(facts) != ERRAND_FACT_KEYS:
         raise ValueError("errand: fact keys")
     if not _whole(facts["v"], 1) or facts["v"] != 1:
@@ -131,6 +138,27 @@ def check_errand(ev):
         raise ValueError("errand: day")
     if not isinstance(facts["head_start"], bool) or (facts["head_start"] and facts["kind"] != "introduce"):
         raise ValueError("errand: head start")
+
+
+def _check_goods(npc, facts):
+    """Build 2: a completed goods order. Raises ValueError unless every field is present and well-formed."""
+    if set(facts) != GOODS_FACT_KEYS:
+        raise ValueError("errand: goods fact keys")
+    if (facts["kind"], facts["route"]) != ("goods", "order"):
+        raise ValueError("errand: goods kind or route")
+    if not isinstance(facts["sender_id"], str) or not ERRAND_ID.match(facts["sender_id"]) or facts["sender_id"] != npc:
+        raise ValueError("errand: sender")
+    for k in ("sender_map", "sender_town"):
+        if not isinstance(facts[k], str) or not ERRAND_PLACE.match(facts[k]):
+            raise ValueError(f"errand: {k}")
+    if not _whole(facts["errand"], 1) or not _whole(facts["played"], 0) or not _whole(facts["memory"], 0):
+        raise ValueError("errand: a whole number")
+    if not _whole(facts["amount"], 1) or facts["amount"] > 60000:
+        raise ValueError("errand: amount")
+    if not isinstance(facts["good"], str) or not GOODS_GOOD.match(facts["good"]):
+        raise ValueError("errand: good")
+    if not isinstance(facts["day"], str) or not VISIT_DAY.match(facts["day"]):
+        raise ValueError("errand: day")
 
 
 def now_utc():

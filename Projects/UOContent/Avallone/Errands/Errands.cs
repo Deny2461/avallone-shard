@@ -23,10 +23,14 @@ namespace Server.Avallone.Errands;
 // given no errand authority: no errand sentence goes into its history and no instruction names an errand's detail.
 //
 // Saved as its own file in world saves ("AvalloneErrands"). Never delete this type once it is in saves.
-public class Errands : GenericPersistence
+public partial class Errands : GenericPersistence
 {
     private static readonly ILogger logger = LogFactory.GetLogger(typeof(Errands));
-    private const int SaveVersion = 1; // 1: AskSeed, AskHash, DeliveryHash on every row (v6)
+    // 1: AskSeed, AskHash, DeliveryHash on every row (v6). 2: goods orders, item claims, suppliers (build 2).
+    // 3: which townspeople a supplier has brought goods to (the known-supplier greeting).
+    // 4: each waiting gift choice saved whole (amount and arguments, not only its label), and the lifetime tally of
+    //    orders seen taken (Codex "Goods 3" G3-02 and idea 4).
+    private const int SaveVersion = 4;
 
     // ---- settings (all starting values; the two switches are OFF by default) --------------------------------------
     public static bool Completion { get; private set; } // delivery, return, pay and collection together
@@ -41,6 +45,36 @@ public class Errands : GenericPersistence
     public static int CoinNear { get; private set; } = 150;
     public static int CoinFar { get; private set; } = 300;
     public const int SpeechMax = 300;
+    // the owner, 2026-11-25
+    // With this on, the reply is followed by ONE short
+    // opening line; the ask itself (and a goods order's offer message) is said only when the traveller says go on, and
+    // nothing is agreed until the listed yes that follows the ask. Off: the ask follows the reply at once, as build 1.
+    public static bool OpeningLine { get; private set; }
+
+    // Wording approved by the owner 2026-11-26, as drafted from his own. The same four sentences are in the brain's
+    // approved list (errands_lists.json, "opening") and a brain test holds the two copies together.
+    internal const string OpeningWord = "Say, would you have time to carry a message for me?";
+    internal const string OpeningAskAfter = "Say, would you have time for a small errand?";
+    internal const string OpeningIntroduce = "Say, there is someone you ought to meet. Shall I tell you of them?";
+    internal const string OpeningGoods = "Say, would you have time for a job? I am short of stock.";
+
+    private static string OpeningFor(ErrandProof proof, GoodsOrder goods)
+    {
+        if (!OpeningLine)
+        {
+            return null;
+        }
+
+        var line = goods != null ? OpeningGoods : proof.Kind switch
+        {
+            "word"      => OpeningWord,
+            "ask_after" => OpeningAskAfter,
+            "introduce" => OpeningIntroduce,
+            _           => null
+        };
+        return Sayable(line) ? line : null;
+    }
+
     public static bool Pointer { get; private set; }                  // v6 12.3: the fixed instruction line; OFF unless the measurement chooses it
     public static int ShowMaxOutstanding { get; private set; } = 2;   // v6 12.8: [Errands show reads outstanding, shard-wide
     public static readonly TimeSpan ShowCooldown = TimeSpan.FromSeconds(3);
@@ -119,6 +153,8 @@ public class Errands : GenericPersistence
         public long Seats;     // Seats.Revision when the ask was said: any seat or quarantine change since voids the ticket
         public string Stamp;   // the town list's stamp the ask was proved against
         public bool AskedOnce; // v6 12.2: one listed question was answered on this ticket; a second is "any other line"
+        public GoodsOrder Goods; // build 2: the order this ask offered, or null for a message errand
+        public bool Opening;   // only the opening line has been said; the ask itself is said when the traveller says go on
     }
 
     // v6 12.8 (Codex "Errands-Redesign R2", must-fix): [Errands show reads that are outstanding, by character, and when
@@ -145,6 +181,11 @@ public class Errands : GenericPersistence
         CoinNear = ServerConfiguration.GetOrUpdateSetting("avallone.errands.coinNeighbour", 150);
         CoinFar = ServerConfiguration.GetOrUpdateSetting("avallone.errands.coinFurther", 300);
         Pointer = ServerConfiguration.GetOrUpdateSetting("avallone.errands.pointer", false);
+        // build 2: new goods orders. OFF by default; the tables and every number are in Data/Avallone/goods.json.
+        GoodsOffer = ServerConfiguration.GetOrUpdateSetting("avallone.errands.goodsOffer", false);
+        OpeningLine = ServerConfiguration.GetOrUpdateSetting("avallone.errands.openingLine", false);
+        GoodsHintOneIn = Math.Max(0, ServerConfiguration.GetOrUpdateSetting("avallone.errands.goodsHintOneIn", 12));
+        GoodsCatalog.Configure();
         ShowMaxOutstanding = Math.Max(1, ServerConfiguration.GetOrUpdateSetting("avallone.errands.showMaxOutstanding", 2));
         // v6 12.1, the load check: lists that break a rule are refused and the feature stays off for this start.
         if (ErrandMatch.Validate() is { } bad)
@@ -161,6 +202,7 @@ public class Errands : GenericPersistence
 
     public static void Initialize()
     {
+        GoodsCatalog.Initialize(); // build 2: every reward a list names is made once, now that the world is loaded
         Timer.StartTimer(TimeSpan.FromSeconds(TimeStep), TimeSpan.FromSeconds(TimeStep), TimeTick);
         Timer.StartTimer(TimeSpan.FromSeconds(7), ProbeEvery, ProbeTick);
         Timer.StartTimer(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1), TicketTick);
@@ -232,6 +274,8 @@ public class Errands : GenericPersistence
             {
                 return;
             }
+
+            _brainGoods = r is { Goods: true }; // build 2: what the newest answer says, and nothing older
 
             Renew(r is { Capable: true, StampOk: true } && r.Probe == number && r.Gen == gen ? (r.Boot, r.DataGen) : null,
                 r == null ? "no answer to the probe" : "the probe's answer does not vouch for errands");
@@ -364,6 +408,7 @@ public class Errands : GenericPersistence
         internal string TicketId;
         internal int Gen;
         internal string Request;
+        internal GoodsOrder Goods; // build 2: this ask is a goods order, worked out before the brain was called
     }
 
     private static readonly Turn Nothing = new();
@@ -445,6 +490,13 @@ public class Errands : GenericPersistence
             }
         }
 
+        if (qualifying == 1 && only.Kind == "goods")
+        {
+            // build 2: an open goods order with this townsperson. Either listed question gets the stored waiting line
+            // and the order again as a message - no brain call. Any other line is an ordinary turn, with no new ask.
+            return ErrandMatch.Question(text, npc.Name, false) != ErrandQuestion.None ? GoodsWaiting(npc, pm, only) : NoAsk;
+        }
+
         if (qualifying > 0)
         {
             switch (ErrandMatch.Question(text, npc.Name, false))
@@ -467,12 +519,22 @@ public class Errands : GenericPersistence
             return Pointer ? new Turn { Ask = new { step = "pointer", role = asSender ? "sender" : "receiver" } } : NoAsk;
         }
 
-        // 4. possibly a new ask (3.3 step 1)
-        if (!CanOffer || PlaceOf(npc) == null || OpenCount(character) >= MaxOpen ||
+        // 4. possibly a new ask (3.3 step 1). Never on a goodbye (the owner on live, 2026-12-02: an offer came on his
+        // "Farewell", the conversation ended with it, and his "Sure" was answered by the townsperson standing nearest).
+        // Looked at before the dice and the cooldown: nothing is used up, and the next ordinary line may bring the offer.
+        if (!CanOffer || Conversation.IsFarewell(text) || PlaceOf(npc) == null || OpenCount(character) >= MaxOpen ||
             _askedAt.TryGetValue((npcId, character), out var asked) && OwnTime(pm) - asked < CooldownSeconds ||
             Dice(AskOneIn) != 0)
         {
             return Nothing;
+        }
+
+        // build 2: goods or a message? Decided here, by the shard, from the townsperson's own trade (design 3.1).
+        if (GoodsFor(npc, pm, character) is { } order)
+        {
+            var goods = new Turn { TicketId = Guid.NewGuid().ToString("N"), Gen = Generation, Request = $"q{++_requests}", Goods = order };
+            goods.Ask = GoodsAsk(goods, character, openingRevision);
+            return goods;
         }
 
         var blocked = new List<string>();
@@ -504,6 +566,16 @@ public class Errands : GenericPersistence
 
     private static string Id(Guid g) => g.ToString("D");
 
+    // An offer waits for the traveller's NEXT line, so that line must reach the townsperson who made it. The
+    // conversation is noted as theirs, and open, at the moment a ticket is kept - whatever the line before it was
+    // (the owner on live, 2026-12-02: the answer to an offer went to another townsperson who stood nearer).
+    private static void Keep(BaseCreature npc, PlayerMobile pm, Guid character, Ticket ticket)
+    {
+        _tickets[(npc.Serial, character)] = ticket;
+        _watched++;
+        Conversation.Note(pm, npc);
+    }
+
     // After the ordinary reply was really SAID (3.3 steps 3 and 4). `plain`: no story told, no conduct flag, not shop or
     // decency, not a correction. The ask line is spoken in this same game-thread call, right after the reply.
     public static string AfterReply(BaseCreature npc, Mobile from, Turn turn, ErrandProof proof, bool plain, int openingRevision)
@@ -513,10 +585,15 @@ public class Errands : GenericPersistence
             return null;
         }
 
+        if (turn.Goods != null)
+        {
+            return AfterReplyGoods(npc, pm, turn, proof, openingRevision);
+        }
+
         var npcId = AiIdentity.GetOrCreate(npc);
         var character = AiIdentity.GetOrCreate(pm);
         var receiver = Parse(proof.Receiver);
-        if (!CanOffer || proof.Step != "ask" || proof.Ticket != turn.TicketId || proof.Request != turn.Request ||
+        if (!CanOffer || proof.Kind == "goods" || proof.Step != "ask" || proof.Ticket != turn.TicketId || proof.Request != turn.Request ||
             proof.Gen != turn.Gen || turn.Gen != Generation || proof.Char != Id(character) ||
             proof.SpeechRev != openingRevision || Revision(from) != openingRevision ||
             proof.Stamp == null || proof.Stamp != Stamp() || proof.DataGen == null || proof.DataGen != _leaseData ||
@@ -534,28 +611,30 @@ public class Errands : GenericPersistence
             return null;
         }
 
-        npc.Say(proof.AskLine);
+        // With the opening line on, only that short line is said now; the ask waits for the traveller's "go on".
+        var opening = OpeningFor(proof, null);
+        npc.Say(opening ?? proof.AskLine);
 
-        // Only after the ask line was really said:
+        // Only after the line was really said:
         _askedAt[(npcId, character)] = OwnTime(pm);
-        if (proof.Kind == "introduce")
+        if (opening == null && proof.Kind == "introduce")
         {
-            _introOffered.Add((npcId, character));
+            _introOffered.Add((npcId, character)); // with an opening line: when the introduction itself is said
         }
 
         var ticket = new Ticket
         {
             Id = turn.TicketId, Proof = proof, Gen = Generation, Revision = Revision(from), At = Now(),
-            Npc = npc.Serial, Player = pm.Serial, Char = character, Seats = SeatsRevision(), Stamp = proof.Stamp
+            Npc = npc.Serial, Player = pm.Serial, Char = character, Seats = SeatsRevision(), Stamp = proof.Stamp,
+            Opening = opening != null
         };
         if (_tickets.Remove((npc.Serial, character)))
         {
             _watched--;
         }
 
-        _tickets[(npc.Serial, character)] = ticket;
-        _watched++;
-        return proof.AskLine;
+        Keep(npc, pm, character, ticket);
+        return opening ?? proof.AskLine;
     }
 
     private static bool Shape(ErrandProof p) =>
@@ -627,6 +706,16 @@ public class Errands : GenericPersistence
     // ================================================================================================================
     // Tickets and saying yes (3.6)
     // ================================================================================================================
+
+    // True when this line is the one a waiting offer is waiting for: this townsperson's own ticket, not broken, not
+    // already being checked, and this the player's very next line (the line has been counted by now). The townsfolk's
+    // three-second gap between lines asks this, so the answer to an offer is never dropped by it (the owner on dev,
+    // 2026-12-05: his "ok" to a described order fell inside the gap, still counted as his next line, and the offer
+    // was gone). A line that is not the awaited one - to someone else, or a later one - gets no pass.
+    public static bool OfferWaitsFor(Mobile from, Mobile npc) =>
+        npc != null && _tickets.Count > 0 && from is PlayerMobile pm &&
+        _tickets.TryGetValue((npc.Serial, AiIdentity.GetOrCreate(pm)), out var t) &&
+        t is { Broken: false, Verifying: false } && Revision(pm) == t.Revision + 1;
 
     private static Ticket TakeTicket(Mobile npc, Guid character)
     {
@@ -799,6 +888,48 @@ public class Errands : GenericPersistence
         var live = !ticket.Broken && ticket.Gen == Generation && Now() - ticket.At <= TicketLife &&
                    openingRevision == ticket.Revision + 1 && TownsfolkTalk.CanDeliver(npc, pm) &&
                    ticket.Stamp != null && ticket.Stamp == Stamp() && ticket.Seats == SeatsRevision();
+        if (ticket.Opening)
+        {
+            // Only the opening line has been said. "Go on" brings the ask itself on the SAME ticket - same id, same At
+            // (the 120 seconds run from the opening line and are not extended), same proof, generation, seat revision
+            // and stamp - exactly as a listed question repeats an ask (12.2). Nothing is awaited between the ticket being
+            // taken, found live, the ask said and the ticket going back. Nothing is agreed here: the ask still needs
+            // the listed yes on the traveller's next line.
+            var first = live ? ErrandMatch.Opening(text, npc.Name) : ErrandAnswer.Other;
+            if (first == ErrandAnswer.No)
+            {
+                return Say(npc, ticket.Proof.NoLine); // nothing was described and nothing is created
+            }
+
+            if (first != ErrandAnswer.Yes)
+            {
+                return live ? new Turn { Ask = new { step = "closed" } } : Nothing;
+            }
+
+            var told = Say(npc, ticket.Proof.AskLine);
+            if (told.Spoke)
+            {
+                if (ticket.Goods != null)
+                {
+                    Tell(pm, OfferMessage(NameWithTrade(npc), ticket.Goods));
+                }
+
+                if (ticket.Proof.Kind == "introduce")
+                {
+                    _introOffered.Add((Parse(ticket.Proof.Sender), ticket.Char));
+                }
+
+                if (Now() - ticket.At <= TicketLife && !_tickets.ContainsKey((npc.Serial, ticket.Char)))
+                {
+                    ticket.Opening = false;
+                    ticket.Revision = openingRevision; // the traveller's next line is the answer to the ask
+                    Keep(npc, pm, ticket.Char, ticket);
+                }
+            }
+
+            return told; // not spoken: silence, and the ticket is gone
+        }
+
         var answer = live ? ErrandMatch.Classify(text, npc.Name) : ErrandAnswer.Other;
 
         if (answer == ErrandAnswer.No)
@@ -818,13 +949,18 @@ public class Errands : GenericPersistence
             {
                 // the ask is repeated as the offer that was just made, under the ticket's own live conditions - the
                 // sentence already on the ticket, not a new proof
-                var said = Say(npc, question == ErrandQuestion.Reward ? RewardLine : ticket.Proof.AskLine);
+                // build 2: a goods offer answers either question with the ask and the offer again - the sum was in the offer
+                var said = Say(npc, question == ErrandQuestion.Reward && ticket.Goods == null ? RewardLine : ticket.Proof.AskLine);
+                if (said.Spoke && ticket.Goods != null)
+                {
+                    Tell(pm, OfferMessage(NameWithTrade(npc), ticket.Goods));
+                }
+
                 if (said.Spoke && Now() - ticket.At <= TicketLife && !_tickets.ContainsKey((npc.Serial, ticket.Char)))
                 {
                     ticket.Revision = openingRevision; // the player's next line is the one after this question
                     ticket.AskedOnce = true;
-                    _tickets[(npc.Serial, ticket.Char)] = ticket;
-                    _watched++;
+                    Keep(npc, pm, ticket.Char, ticket);
                 }
 
                 return said; // not spoken: silence, and the ticket is gone
@@ -833,6 +969,11 @@ public class Errands : GenericPersistence
             // Anything else: nothing is created, the ticket is gone, and the line goes to the brain as an ordinary turn
             // with one closing instruction written by code. Only when this really was the answer to a live ask.
             return live ? new Turn { Ask = new { step = "closed" } } : Nothing;
+        }
+
+        if (ticket.Goods != null)
+        {
+            return await AcceptGoodsAsync(npc, pm, ticket, openingRevision); // build 2
         }
 
         // Yes: one verification call to the brain, with no model (3.6). The latch stays alive through the call (11.3).
@@ -1043,6 +1184,11 @@ public class Errands : GenericPersistence
         }
 
         Tell(pm, Summary(row, character));
+        if (row.Kind == "goods")
+        {
+            return; // build 2: a goods order is all in its own line; there is no spoken message to read back
+        }
+
         if (_showOut.Contains(character))
         {
             return; // a read is already out for this character: nothing more is sent, and its answer still comes
@@ -1393,7 +1539,7 @@ public class Errands : GenericPersistence
                 r.Version++;
                 if (AiIdentity.TryGetPlayer(character, out var pm) && pm.NetState != null)
                 {
-                    pm.SendMessage($"Too long has passed. The errand for {r.SenderName} has lapsed.");
+                    pm.SendMessage($"Too long has passed. The {(r.Kind == "goods" ? "order" : "errand")} for {r.SenderName} has lapsed.");
                 }
             }
         }
@@ -1410,7 +1556,7 @@ public class Errands : GenericPersistence
     // Commands
     // ================================================================================================================
 
-    [Usage("Errands [show <n> | drop <n> | collect]  -  staff: status | settle <n> coin paid|owed | settle <n> karma closed | fault clear | completion on|off | offer on|off | pointer on|off | kill")]
+    [Usage("Errands [show <n> | drop <n> | collect | gift <n> | check]  -  staff: status | settle <n> coin paid|owed | settle <n> karma closed | settle <n> deed taken|kept | settle <claim> item paid|owed | fault clear | completion on|off | offer on|off | goods on|off | pointer on|off | kill")]
     [Description("Avallone: the errands you are carrying for townsfolk.")]
     public static void Errands_OnCommand(CommandEventArgs e)
     {
@@ -1431,8 +1577,19 @@ public class Errands : GenericPersistence
             case "collect" when from is PlayerMobile pm:
                 Collect(pm);
                 return;
+            case "gift" when from is PlayerMobile pm:
+                Gift(pm, e.Length > 1 ? e.GetInt32(1) : 0);
+                return;
+            case "check" when from is PlayerMobile pm:
+                CheckDeed(pm);
+                return;
+            case "goods" when staff && e.Length == 2 && e.GetString(1).ToLowerInvariant() is "on" or "off":
+                SwitchGoods(e.GetString(1).ToLowerInvariant() == "on");
+                StatusGoods(from);
+                return;
             case "status" when staff:
                 from.SendMessage(Describe());
+                StatusGoods(from);
                 foreach (var r in _rows)
                 {
                     if (r.Unsettled || r.Waiting != null)
@@ -1457,7 +1614,7 @@ public class Errands : GenericPersistence
                 from.SendMessage(Describe());
                 return;
             default:
-                from.SendMessage("Say [Errands, [Errands show <number>, [Errands drop <number> or [Errands collect.");
+                from.SendMessage("Say [Errands, [Errands show <number>, [Errands drop <number>, [Errands collect, [Errands gift <number> or [Errands check.");
                 return;
         }
     }
@@ -1538,6 +1695,11 @@ public class Errands : GenericPersistence
     // allowance and writes no ledger event.
     internal static string Settle(int id, string part, string to, string by)
     {
+        if (SettleGoods(id, part, to, by) is { } goods)
+        {
+            return goods; // build 2: settle <errand> deed taken|kept, settle <claim> item paid|owed
+        }
+
         var row = _rows.Find(r => r.Id == id);
         if (row == null)
         {
@@ -1554,7 +1716,7 @@ public class Errands : GenericPersistence
         }
         else
         {
-            return "Nothing to settle there. Use: settle <n> coin paid|owed, or settle <n> karma closed.";
+            return "Nothing to settle there. Use: settle <n> coin paid|owed, settle <n> karma closed, settle <n> deed taken|kept, or settle <claim> item paid|owed.";
         }
 
         row.Evidence = (row.Evidence ?? "") + $"; settled {part} {to} by {by} {Core.Now:yyyy-MM-dd HH:mm}Z";
@@ -1598,11 +1760,18 @@ public class Errands : GenericPersistence
         {
             pm.SendMessage($"You are owed {owed} gold for errands. Say [Errands collect.");
         }
+
+        ListGoods(pm, character); // build 2: items owed, anything held, a gift waiting, the supplier's count
     }
 
     // The log's line for one open row: who, which town, what to do, the time left - from the row alone, no brain.
     private static string Summary(ErrandRow r, Guid character)
     {
+        if (r.Kind == "goods")
+        {
+            return GoodsSummary(r, character);
+        }
+
         var left = Math.Max(0, r.DueAt - TimeOf(character));
         var time = left >= 5400 ? $"About {(left + 1800) / 3600} hours left." : left >= 3600 ? "About 1 hour left." : "Less than an hour left.";
         var what = r.Kind switch
@@ -1629,7 +1798,7 @@ public class Errands : GenericPersistence
 
         row.State = ErrandState.Lapsed;
         row.Version++;
-        pm.SendMessage($"You set aside the errand for {row.SenderName}.");
+        pm.SendMessage($"You set aside the {(row.Kind == "goods" ? "order" : "errand")} for {row.SenderName}.");
     }
 
     // The player's command and its gate (3.8): the caller's own rows, done and owed, oldest first; pay allowed; no
@@ -1648,7 +1817,20 @@ public class Errands : GenericPersistence
 
         if (owed.Count == 0)
         {
-            pm.SendMessage("You are owed nothing for errands.");
+            // build 2: no coin is owed - there may still be items
+            if (OwedItems(character, PayState.Owed).Count == 0)
+            {
+                pm.SendMessage("You are owed nothing for errands.");
+            }
+            else if (!PayAllowed)
+            {
+                pm.SendMessage("Errand pay is paused just now. What you are owed is safe.");
+            }
+            else
+            {
+                CollectItems(pm, character);
+            }
+
             return;
         }
 
@@ -1691,12 +1873,20 @@ public class Errands : GenericPersistence
         {
             pm.SendMessage($"You have no room for the {total} gold you are owed. Make room, then say [Errands collect.");
         }
+
+        if (!stopped)
+        {
+            CollectItems(pm, character); // build 2: then the items, each from its own written claim
+        }
     }
 
     // A deleted character: its rows, time, stamps and guards go with it.
     public static void Forget(Guid character)
     {
         _rows.RemoveAll(r => r.Character == character);
+        _suppliers.Remove(character);
+        ForgetRemarks(character);
+
         _errandTime.Remove(character);
         _allowance.Remove(character);
         _introOffered.RemoveWhere(k => k.Char == character);
@@ -1718,6 +1908,7 @@ public class Errands : GenericPersistence
     public override void Serialize(IGenericWriter writer)
     {
         Prune();
+        PruneSuppliers();
         writer.WriteEncodedInt(_saveAs);
         writer.Write(_nextId);
         writer.Write(_fault);
@@ -1763,6 +1954,11 @@ public class Errands : GenericPersistence
                 writer.Write(r.AskHash);
                 writer.Write(r.DeliveryHash);
             }
+
+            if (_saveAs >= 2)
+            {
+                WriteGoodsRow(writer, r);
+            }
         }
 
         writer.WriteEncodedInt(_errandTime.Count);
@@ -1801,6 +1997,11 @@ public class Errands : GenericPersistence
             writer.Write(a);
             writer.Write(b);
         }
+
+        if (_saveAs >= 2)
+        {
+            WriteSuppliers(writer);
+        }
     }
 
     public override void Deserialize(IGenericReader reader)
@@ -1831,6 +2032,11 @@ public class Errands : GenericPersistence
             {
                 // a row saved before v6 has none of these, and is then never repeated word for word (12.2)
                 (row.AskSeed, row.AskHash, row.DeliveryHash) = (reader.ReadString(), reader.ReadString(), reader.ReadString());
+            }
+
+            if (saved >= 2)
+            {
+                ReadGoodsRow(reader, row); // a row saved before build 2 has none of these and is never a goods order
             }
 
             _rows.Add(row);
@@ -1867,6 +2073,11 @@ public class Errands : GenericPersistence
             var a = reader.ReadGuid();
             _headStart.Add((a, reader.ReadGuid()));
         }
+
+        if (saved >= 2)
+        {
+            ReadSuppliers(reader, saved);
+        }
     }
 
     private static void ClearState()
@@ -1877,6 +2088,8 @@ public class Errands : GenericPersistence
         _allowance.Clear();
         _introOffered.Clear();
         _headStart.Clear();
+        _greetedOn.Clear();
+        _hintedOn.Clear();
         _tickets.Clear();
         _verifying.Clear();
         _showOut.Clear();
@@ -1884,6 +2097,8 @@ public class Errands : GenericPersistence
         _watched = 0;
         _nextId = 1;
         _fault = null;
+        _suppliers.Clear();
+        _nextClaim = 1;
     }
 
     // ================================================================================================================
@@ -1902,13 +2117,17 @@ public class Errands : GenericPersistence
     internal static void DropForTests(PlayerMobile pm, int id) => Drop(pm, id);
     internal static long? AskedAtForTests(Guid npc, Guid character) => _askedAt.TryGetValue((npc, character), out var at) ? at : null;
     internal static void SetShowMaxForTests(int max) => ShowMaxOutstanding = max;
+    internal static void SetOpeningLineForTests(bool on) => OpeningLine = on;
 
     // A save record as it was written before v6 (save version 0), for the load test.
-    internal static void RoundTripAsVersionZeroForTests()
+    internal static void RoundTripAsVersionZeroForTests() => RoundTripAsVersionForTests(0);
+
+    // ... or as build 1 wrote it (save version 1), before goods orders.
+    internal static void RoundTripAsVersionForTests(int version)
     {
         var store = _instance ?? new Errands();
         var writer = new BufferWriter(true);
-        _saveAs = 0;
+        _saveAs = version;
         try
         {
             store.Serialize(writer);
@@ -1938,6 +2157,12 @@ public class Errands : GenericPersistence
         _probe = 0;
         _probeOut = false;
         _requests = 0;
+        (GoodsOffer, _brainGoods) = (false, false);
+        OpeningLine = false;
+        GoodsHintOneIn = 12;
+        Deleter = item => item.Delete();
+        Role = TownsfolkTalk.RoleOf;
+        SkillTotal = pm => pm.Skills.Total;
     }
 
     internal static void RoundTripForTests()

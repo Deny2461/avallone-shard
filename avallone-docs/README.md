@@ -66,10 +66,17 @@ The whole project follows one rule: **the AI adds flavour and life; it never get
   direction and a rough distance to the nearest one in their own town, worked out from where people actually stand.
 - **They ask favours.** A townsperson who has come to know you a little may, now and then, ask you to carry word to a
   relative, to ask after kin in another town and bring the answer back, or to look in on someone they know and say who
-  sent you. Answer yes or no in your own words. The asking sentence, the message and the pay are written by code, not
+  sent you. Answer in your own plain words: "yes", "sure" and "I can do that" all agree, while a line that sets a
+  condition or asks something does not. The asking sentence, the message and the pay are written by code, not
   by the model, so the favour is word for word the same when you ask to hear it again. A message errand pays a small
   fixed sum in gold (more when it takes you to another town), and both townsfolk remember the kindness. `[Errands`
   lists what you are carrying.
+- **They place orders.** A townsperson with a trade may ask for goods instead: a smith for iron ingots, a carpenter
+  for boards, a tailor for bolts of cloth, a tanner for leather, an alchemist for empty bottles, a scribe for blank
+  scrolls, a mage for a reagent. The order names an exact amount, sized to your character's skill, and a price that is
+  fixed when it is offered. Say yes and you are handed an empty commodity deed; fill it and drop it on the townsperson
+  within six hours of play. An order pays more than a vendor charges for the goods, now and then with an item on top,
+  and every fifth order earns a supplier's gift that you choose from three.
 - **The place keeps the person.** A townsperson who is killed and respawns, or comes back after the world is restored
   from an older save, is the same person: same name, same looks, same memory of you.
 - **They know where they are.** Town, kingdom and world are kept apart, so someone asked where they are from names
@@ -107,7 +114,7 @@ hook was needed.
 | `Mobiles/` | Mirabel, the first talking NPC |
 | `Named/` | The shared layer for named NPCs, and a GM view that explains every number |
 | `Townsfolk/` | The **identity lock**: a seat for every resident townsperson, so name, looks and AI identity survive a respawn or a restore (a register kept outside the saves, a reconcile at every start, quarantine instead of guessing, the `[Seats` operator commands); the **town roster** the shard sends to the brain; a read-only census |
-| `Errands/` | **Errands:** when a townsperson may ask a favour, the offer and its closed yes/no lists, delivery, return and pay, the saved errand log, the switches and the `[Errands` commands for players and operators |
+| `Errands/` | **Errands:** when a townsperson may ask a favour, the offer and how a yes or no is read, delivery, return and pay, the saved errand log, the switches and the `[Errands` commands for players and operators. **Goods orders** (`ErrandGoods.cs`, `GoodsCatalog.cs`): the order, the hand-in of a commodity deed, coin and items paid from written claims, the supplier's gift, and the trade apron |
 | `Rumours/` | The **deed hooks** that turn public events into news, the played-time clock, and how rumours are spoken with names bound safely |
 | `Wanderers/` | The self-directed sellsword: travel, hunt, sell, bank, rest, with route planning |
 | *(top level)* | Shard rule switches (`AvalloneRules`), extra spawns, champion and serpent-pillar tweaks |
@@ -125,7 +132,7 @@ and keeps long-term memory in SQLite.
 | Relationships, mood, natures, moons | `dials.py` + `dials.json`, `mood.py` + `mood.json`, `nature.py` + `nature.json` |
 | Reputation and pasts | `reputation.py` (a town's view of a player), `backgrounds.py` + `backgrounds.json` (townsfolk pasts) |
 | Townsfolk lives | `people.py` (ages, years, families: pure functions with their own audit), `people_store.py` (storage, and the code-written lines about an NPC's own life), `people_rules.json`, `people_tags.json`, `people_lists.json`, `people_names.json`, `townroster.py` (the town list the shard sends), `town_knowledge.py` (the nearest places, by direction), `world.py` + `world.json` (town, kingdom, world) |
-| Errands | `errands.py` (who may be asked to carry what to whom, and the proof the shard checks at every step), `errands_people.py` (cousins in other towns and people a townsperson knows: drawn once, fingerprinted, audited at every start), `errands_text.py` + `errands_lists.json` (the fixed sentences and the closed word lists) |
+| Errands | `errands.py` (who may be asked to carry what to whom, and the proof the shard checks at every step), `errands_people.py` (cousins in other towns and people a townsperson knows: drawn once, fingerprinted, audited at every start), `errands_text.py` + `errands_lists.json` (the fixed sentences and the closed word lists; the goods lines carry their own version number) |
 | Guards | `decency.py`, `shop_hint.py`, `variety.py` (repeat catcher) |
 | Personas | `personas/` (sample personalities) |
 | Knowledge | `lore.py`, `companion_secrets.py` (the code only; the secret text lives outside the repository) |
@@ -134,10 +141,11 @@ and keeps long-term memory in SQLite.
 ### Data and tests
 
 - `Distribution/Data/Avallone/`: companion home spots, gift likes, extra spawners, turning-point rules
-  (sample) and the word list used for name matching.
-- `Projects/UOContent.Tests/Tests/Avallone/`: about 545 C# tests across 47 files. The shard's content test
-  suite runs about 2,380 tests.
-- `brain/test_*.py`: about 1,100 Python tests across 60 files. Run them **one file at a time**. A
+  (sample), the word list used for name matching, and `goods.json` (every amount, price, chance and reward list of
+  the goods orders; its values suit a shard of one to four players).
+- `Projects/UOContent.Tests/Tests/Avallone/`: about 615 C# tests across 50 files. The shard's content test
+  suite runs about 2,650 tests.
+- `brain/test_*.py`: about 1,150 Python tests across about 60 files. Run them **one file at a time**. A
   single-process run of all of them has known cross-file leakage.
 
 ## Running it, in outline

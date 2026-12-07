@@ -78,6 +78,9 @@ public static class RumourSpeech
     // (keep false only when running with a pre-2c brain - it does not draw, so every greeting would tease).
     public static bool GreetInBrain { get; private set; } = true;
     internal static Func<int> GreetRoll = () => Utility.Random(100);
+    // The line after a greeting tease takes the hint whatever its wording (TakesTheBait). false = the list-only rule
+    // from before 2026-11-26.
+    public static bool TeaseFollow { get; private set; } = true;
 
     private static readonly Dictionary<Serial, DateTime> _npcUnprompted = new();
     private static readonly Dictionary<(Serial Player, string Id), DateTime> _heard = new();
@@ -112,9 +115,11 @@ public static class RumourSpeech
         );
         GreetPercent = Math.Clamp(ServerConfiguration.GetOrUpdateSetting("avallone.rumours.greetPercent", 25), 0, 100);
         GreetInBrain = ServerConfiguration.GetOrUpdateSetting("avallone.rumours.greetInBrain", true);
+        TeaseFollow = ServerConfiguration.GetOrUpdateSetting("avallone.rumours.teaseFollow", true);
     }
 
     internal static void SetGreetInBrainForTests(bool on) => GreetInBrain = on;
+    internal static void SetTeaseFollowForTests(bool on) => TeaseFollow = on;
 
     public static void SetEnabled(bool on)
     {
@@ -129,6 +134,7 @@ public static class RumourSpeech
         HeardLog = enabled;    // Step 2e: the recording switch follows the test's speaking switch
         GreetRoll = () => 0;   // tests: the 1-in-4 roll always passes unless a test says otherwise
         GreetInBrain = false;  // tests: the shard-side roll, unless a test says otherwise
+        TeaseFollow = true;
         _npcUnprompted.Clear();
         _heard.Clear();
         _rosterAt = default;
@@ -216,10 +222,84 @@ public static class RumourSpeech
     public static bool IsSmallTalkOpening(string text) =>
         !string.IsNullOrWhiteSpace(text) && (Greeting.IsMatch(text) || Idle.IsMatch(text)) && !Request.IsMatch(text);
 
-    // Short and follow-up shaped (at most 8 words).
+    // A hint taken (the owner, chat, 2026-11-26). On live, 5 of 11
+    // answered teases were lines the follow-up list did not know ("What do they say?", "what is the tale?") - the model
+    // then answered an ordinary turn and made gossip up. So the line straight after a greeting tease takes the hint
+    // WHATEVER its wording, unless it declines, asks for silence, says they have heard it, or is plainly other business
+    // (trade, directions, work, a bare greeting, small talk). The deliberate bias: when in doubt the hinted tale is
+    // told - a tale nobody asked for costs one line of gossip, a tale withheld is the fault that was reported.
+    internal const int BaitMaxWords = 14;
+    public static readonly TimeSpan TeaseWindow = TimeSpan.FromMinutes(3);   // a later line is no longer an answer to it
+
+    private static readonly Regex OtherBusiness = new(
+        @"\b(buy|sell|purchase|train|teach|bank|balance|withdraw|deposit|vendor|stable|claim|repair|heal|cure|resurrect|" +
+        @"price|cost|how much|wares|work|job|errand|task|where (is|are|can|do|does|might|could|would|should)|which way|" +
+        @"how do i|looking for|directions?|" +
+        // goods business (Codex "Goods 3" N4): "I have the deed", "Here are the ingots", "I brought the goods"
+        @"deeds?|goods|ingots?|boards?|(the|your|my|an) order|i('?ve| have)? brought|here (is|are))\b" +
+        @"|^\W*(bye|good ?bye|farewell|fare well|good night|i must (go|be off|leave)|i have to (go|leave)|safe travels|" +
+        @"see (you|ya)|until next time)\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled
+    );
+
+    // The WHOLE line says they know the tale already ("Yes, I have.", "I heard it"). Longer lines are not judged.
+    private static readonly Regex HeardIt = new(
+        @"^\W*((yes|aye|yea|yeah|yep)\b\W*)?(i (have|did)|i( already)? know( it| that| of it)?( already)?|" +
+        @"i('?ve| have)?( already)? heard( it| that| of it)?( already| before)?|heard (it|that)( already| before)?|" +
+        @"already heard( it| that)?|old news)\W*$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled
+    );
+
+    // Codex "Goods 3" N4: refusals the older lists miss. A "no" that goes on to thanks ("No, thanks.", "Nope, thank
+    // you") declines; a bare "No" and "No, what happened?" still take the hint (the tease may have asked "have you
+    // heard?"). A whole line that is only "Enough." / "Stop" / "Please be quiet" declines, as do "leave me alone",
+    // "I will pass" and "I do not want to hear it" anywhere.
+    private static readonly Regex NoToTheHint = new(
+        @"^\W*(no|nope|nah|nay)\W+(thanks?|thank you|ta)\b" +
+        @"|\b(leave me (alone|be)|be (quiet|silent)|i (will|shall|'ll) pass|i (don'?t|do not|dont) (want|wish|care) to (hear|know))\b" +
+        @"|^\W*(please\W+)?(enough|stop|quiet|silence|hush)(\W+(it|that|now|please))?\W*$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled
+    );
+
+    public static bool TakesTheBait(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return false;
+        }
+
+        text = Plain(text);
+        var words = text.Split((char[])null, StringSplitOptions.RemoveEmptyEntries).Length;
+        if (words > BaitMaxWords || Decline.IsMatch(text) || NoToTheHint.IsMatch(text) || IsStopTalk(text) ||
+            OtherBusiness.IsMatch(text) || HeardIt.IsMatch(text) || Idle.IsMatch(text))
+        {
+            return false;
+        }
+
+        // a bare greeting ("Hail Itzak") is not an answer; "Ho, what?" and "hey, what do they say" are
+        return !(Greeting.IsMatch(text) && words <= 3 && text.IndexOf('?') < 0);
+    }
+
+    // What the reply just said was a greeting tease about: null = it was no tease; "" = a tease that named nobody;
+    // else the character id of the person hinted at (the listener's own id when the talk is about them).
+    public static string TeaseOf(AiReply reply) =>
+        reply.Rumour is { Mode: "greet", Ids.Length: > 0 } r ? r.CharId ?? "" : null;
+
+    // A typed curly apostrophe is an apostrophe.
+    private static string Plain(string text) => text?.Replace('\u2019', '\'').Replace('\u2018', '\'');
+
+    // The speaker has turned the gossip down or says they know it already: "No, thanks.", "Nope, thank you", "I'll
+    // pass", "Old news", "I've heard it". Such a line never carries a tale on and is never a request for news (Codex
+    // "Goods 4" G4-N1: these were kept from taking a hint but the later branches of Ask still told the tale). A bare
+    // "No" and "No, what happened?" are not refusals.
+    public static bool Refuses(string text) =>
+        !string.IsNullOrWhiteSpace(text) && Plain(text) is var t &&
+        (Decline.IsMatch(t) || NoToTheHint.IsMatch(t) || HeardIt.IsMatch(t));
+
+    // Short and follow-up shaped (at most 8 words), and not a refusal.
     public static bool IsFollowUp(string text) =>
         !string.IsNullOrWhiteSpace(text) && text.Split((char[])null, StringSplitOptions.RemoveEmptyEntries).Length <= 8 &&
-        FollowUp.IsMatch(text) && !Decline.IsMatch(text);
+        FollowUp.IsMatch(Plain(text)) && !Refuses(text);
 
     // Codex 2b code review (optional): "No thanks, keep it to yourself" declines a tease - it must not reveal the tale.
     private static readonly Regex Decline = new(
@@ -240,8 +320,10 @@ public static class RumourSpeech
         return region?.Name;
     }
 
-    // Null = no rumour block for this line: the prompt is exactly today's.
-    public static RumourAsk Ask(Mobile npc, Mobile from, string text, bool firstLine, string followId, string town)
+    // Null = no rumour block for this line: the prompt is exactly today's. `teaseAbout` (TeaseOf): not null when this
+    // NPC's last reply to this player was a greeting tease, said within TeaseWindow.
+    public static RumourAsk Ask(Mobile npc, Mobile from, string text, bool firstLine, string followId, string town,
+        string teaseAbout = null)
     {
         if (!Enabled || npc == null || from is not PlayerMobile || string.IsNullOrEmpty(town))
         {
@@ -256,11 +338,27 @@ public static class RumourSpeech
             return null;
         }
 
+        // The hint taken: the hinted tale is told (a follow-up), ahead of every other reading of the line.
+        var bait = TeaseFollow && teaseAbout != null && !string.IsNullOrEmpty(followId) && TakesTheBait(text);
+        var hintedMe = bait && teaseAbout.Length > 0 && AiIdentity.TryGet(from, out var self) &&
+                       string.Equals(self.ToString(), teaseAbout, StringComparison.OrdinalIgnoreCase);
         if (named != null || ambiguous)
         {
-            mode = "about";   // "Do you know Brynn?" (the owner, chat, 2026-10-30): gossip about that one person
+            // "Do you know Brynn?" (the owner, chat, 2026-10-30): gossip about that one person. But the hinted person named
+            // back ("Tell me about Gabby Johnson" after a tease about her) is the hint taken, not a fresh ask - as a
+            // fresh ask the hinted story counted as just heard and she said she had told everything (live, 2 of 11).
+            if (bait && named != null && teaseAbout.Length > 0 &&
+                string.Equals(named.Id, teaseAbout, StringComparison.OrdinalIgnoreCase))
+            {
+                mode = "follow";
+                about = "";
+            }
+            else
+            {
+                mode = "about";
+            }
         }
-        else if (TalksAboutMe(text))
+        else if (TalksAboutMe(text) && !hintedMe)
         {   // Step 2e (the owner's play test 2; the owner, chat, 2026-11-13): is about the ASKER - their own
             // stories, or "heard nothing of you" - never general gossip. A named player above still wins. Codex R9-1: a
             // line about what is said of the speaker that is NOT an ask ("Folk talk about me too much.") is an ordinary
@@ -273,8 +371,12 @@ public static class RumourSpeech
             mode = "about";
             about = AiIdentity.TryGet(from, out var me) ? me.ToString() : "";
         }
-        else if (IsNews(text))
+        else if (bait)
         {
+            mode = "follow";   // "What do they say?", "No, what news?", "What are they saying about me?" after the hint
+        }
+        else if (IsNews(text) && !HeardIt.IsMatch(Plain(text)))
+        {   // "Old news" and "I have heard the news" (whole line) say it is known; "Old news. Any other news?" still asks
             mode = "news";
         }
         else if (!string.IsNullOrEmpty(followId) && IsFollowUp(text))

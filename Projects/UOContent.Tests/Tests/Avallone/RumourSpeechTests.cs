@@ -55,6 +55,148 @@ public class RumourSpeechTests
     [InlineData("this is high", false)]
     public void Greetings(string line, bool greeting) => Assert.Equal(greeting, RumourSpeech.IsGreeting(line));
 
+    // the owner, chat, 2026-11-26. The first five lines are the real
+    // ones from live that fell through; the rest pin what still is NOT an answer to a hint.
+    [Theory]
+    [InlineData("What do they say?", true)]
+    [InlineData("what is the tale?", true)]
+    [InlineData("they have?  what are they saying?", true)]
+    [InlineData("Ho, what?", true)]
+    [InlineData("What are peoplemsaying about me?", true)]
+    [InlineData("No, what news?", true)]
+    [InlineData("yes", true)]
+    [InlineData("no", true)]
+    [InlineData("I have not heard a thing, what happened to them?", true)]
+    [InlineData("It is indeed", true)]
+    [InlineData("hey, what do they say", true)]
+    [InlineData("no thanks", false)]
+    [InlineData("keep it to yourself", false)]
+    // Codex "Goods 3" N4: every line of its appendix, with typed (curly) apostrophes where it gave them
+    [InlineData("No, thanks.", false)]
+    [InlineData("No, thank you.", false)]
+    [InlineData("Nope, thanks.", false)]
+    [InlineData("Nah, thanks.", false)]
+    [InlineData("I don\u2019t want to hear it", false)]
+    [InlineData("I don't want to hear it", false)]
+    [InlineData("Please leave me alone", false)]
+    [InlineData("Please be quiet", false)]
+    [InlineData("Enough.", false)]
+    [InlineData("Stop", false)]
+    [InlineData("I will pass", false)]
+    [InlineData("I\u2019ll pass", false)]
+    [InlineData("I already heard it", false)]
+    [InlineData("I\u2019ve heard it", false)]
+    [InlineData("I know that already", false)]
+    [InlineData("I have the deed", false)]
+    [InlineData("Here are the ingots", false)]
+    [InlineData("I brought the goods", false)]
+    [InlineData("See you later", false)]
+    // ... and the answers that must go on taking the hint
+    [InlineData("No, what happened?", true)]
+    [InlineData("Tell me more", true)]
+    [InlineData("No. Who?", true)]
+    [InlineData("Enough of what?", true)]
+    [InlineData("stop talking about me", false)]
+    [InlineData("Yes, I have.", false)]
+    [InlineData("I heard it", false)]
+    [InlineData("old news", false)]
+    [InlineData("I want to buy a pickaxe", false)]
+    [InlineData("where is the bank?", false)]
+    [InlineData("Where can I find a healer?", false)]
+    [InlineData("have you any work for me?", false)]
+    [InlineData("how are you?", false)]
+    [InlineData("Hail Itzak", false)]
+    [InlineData("farewell", false)]
+    [InlineData("goodbye then", false)]
+    [InlineData("one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen", false)]
+    [InlineData("   ", false)]
+    public void TheLineAfterAHintTakesItUnlessItPlainlyDoesNot(string line, bool takes) =>
+        Assert.Equal(takes, RumourSpeech.TakesTheBait(line));
+
+    [Fact]
+    public void AfterAGreetingTeaseTheNextLineTellsTheHintedTale()
+    {
+        RumourSpeech.ResetForTests(true);
+        var gabby = NewPlayer("Gabby Johnson");
+        var p = NewPlayer("Racer X");
+        var npc = NewNpc();
+        try
+        {
+            var gabbyId = AiIdentity.GetOrCreate(gabby).ToString();
+            var me = AiIdentity.GetOrCreate(p).ToString();
+            var tease = Reply("Good day. Folk have been talking about " + S + ", you know.",
+                new RumourInfo(S, gabbyId, "", ["61-30"], "greet"));
+            Assert.Equal(gabbyId, RumourSpeech.TeaseOf(tease));
+            Assert.Equal("", RumourSpeech.TeaseOf(Reply("x", new RumourInfo("", null, "", ["61-30"], "greet"))));
+            Assert.Null(RumourSpeech.TeaseOf(Reply("x", new RumourInfo("", gabbyId, "", [], "greet"))));       // the teaser did not fit
+            Assert.Null(RumourSpeech.TeaseOf(Reply("x", new RumourInfo(S, gabbyId, "", ["61-30"], "news"))));  // a told story
+            Assert.Null(RumourSpeech.TeaseOf(Reply("x")));
+
+            // without a tease these are what they were: an ordinary turn, and a fresh ask about the named person
+            Assert.Null(RumourSpeech.Ask(npc, p, "What do they say?", false, "61-30", "Britain"));
+            Assert.Equal("about", RumourSpeech.Ask(npc, p, "Tell me about Gabby Johnson", false, "61-30", "Britain").Mode);
+
+            // after a tease about Gabby
+            var ask = RumourSpeech.Ask(npc, p, "What do they say?", false, "61-30", "Britain", gabbyId);
+            Assert.Equal("follow", ask.Mode);
+            Assert.Equal("61-30", ask.Follow);
+            var named = RumourSpeech.Ask(npc, p, "Tell me about Gabby Johnson", false, "61-30", "Britain", gabbyId);
+            Assert.Equal("follow", named.Mode);     // the hinted person named back is the hint taken
+            Assert.Equal("", named.About);
+            Assert.Equal("follow", RumourSpeech.Ask(npc, p, "No, what news?", false, "61-30", "Britain", gabbyId).Mode);
+            // someone ELSE named, or the speaker's own name asked for, is still a fresh ask about that person
+            Assert.Equal("about", RumourSpeech.Ask(npc, p, "what about Racer X?", false, "61-30", "Britain", gabbyId).Mode);
+            Assert.Equal(me, RumourSpeech.Ask(npc, p, "any rumours about me?", false, "61-30", "Britain", gabbyId).About);
+            // not an answer to the hint
+            Assert.Null(RumourSpeech.Ask(npc, p, "no thanks", false, "61-30", "Britain", gabbyId));
+            // Codex "Goods 4" G4-N1: a refusal must not get the tale through the LATER branches either - with the
+            // thread kept, after a hint and with no hint at all
+            foreach (var refusal in new[] { "No, thanks.", "Nope, thanks.", "No, thank you", "Nah, thanks", "Old news", "Old news.",
+                         "I've heard it", "I\u2019ve heard it", "I already know", "Yes, I heard that already", "I'll pass" })
+            {
+                Assert.True(RumourSpeech.Refuses(refusal), refusal);
+                Assert.False(RumourSpeech.IsFollowUp(refusal), refusal);
+                Assert.Null(RumourSpeech.Ask(npc, p, refusal, false, "61-30", "Britain", gabbyId));
+                Assert.Null(RumourSpeech.Ask(npc, p, refusal, false, "61-30", "Britain", ""));
+                Assert.Null(RumourSpeech.Ask(npc, p, refusal, false, "61-30", "Britain"));
+            }
+
+            // ... while a bare no, a curious no and a fresh ask for news are untouched
+            Assert.Equal("follow", RumourSpeech.Ask(npc, p, "No", false, "61-30", "Britain", gabbyId).Mode);
+            Assert.Equal("follow", RumourSpeech.Ask(npc, p, "No", false, "61-30", "Britain").Mode);
+            Assert.Equal("follow", RumourSpeech.Ask(npc, p, "No, what happened?", false, "61-30", "Britain").Mode);
+            Assert.Equal("follow", RumourSpeech.Ask(npc, p, "Really?", false, "61-30", "Britain").Mode);
+            Assert.Equal("news", RumourSpeech.Ask(npc, p, "any news?", false, "61-30", "Britain").Mode);
+            Assert.Equal("news", RumourSpeech.Ask(npc, p, "Old news. Any other news?", false, "61-30", "Britain").Mode);
+            Assert.Equal("news", RumourSpeech.Ask(npc, p, "any news?", false, null, "Britain").Mode);
+            Assert.Null(RumourSpeech.Ask(npc, p, "Old news", false, null, "Britain"));
+            Assert.Null(RumourSpeech.Ask(npc, p, "I want to buy a pickaxe", false, "61-30", "Britain", gabbyId));
+            Assert.Null(RumourSpeech.Ask(npc, p, "stop talking about her", false, "61-30", "Britain", gabbyId));
+            Assert.Null(RumourSpeech.Ask(npc, p, "What do they say?", false, null, "Britain", gabbyId));   // no thread kept
+
+            // a tease about the listener: "about me" takes the hint instead of asking afresh
+            var mine = RumourSpeech.Ask(npc, p, "No.  What are they saying about me", false, "61-30", "Britain", me);
+            Assert.Equal("follow", mine.Mode);
+            Assert.Equal("follow", RumourSpeech.Ask(npc, p, "What are peoplemsaying about me?", false, "61-30", "Britain", me).Mode);
+            // a tease that named nobody
+            Assert.Equal("follow", RumourSpeech.Ask(npc, p, "what is the tale?", false, "61-30", "Britain", "").Mode);
+            Assert.Equal("about", RumourSpeech.Ask(npc, p, "Tell me about Gabby Johnson", false, "61-30", "Britain", "").Mode);
+
+            // the switch off: the list-only rule from before
+            RumourSpeech.SetTeaseFollowForTests(false);
+            Assert.Null(RumourSpeech.Ask(npc, p, "What do they say?", false, "61-30", "Britain", gabbyId));
+            Assert.Equal("about", RumourSpeech.Ask(npc, p, "Tell me about Gabby Johnson", false, "61-30", "Britain", gabbyId).Mode);
+            Assert.Equal("follow", RumourSpeech.Ask(npc, p, "tell me more", false, "61-30", "Britain", gabbyId).Mode);
+        }
+        finally
+        {
+            RumourSpeech.ResetForTests(false);
+            npc.Delete();
+            p.Delete();
+            gabby.Delete();
+        }
+    }
+
     [Theory]
     [InlineData("tell me more", true)]
     [InlineData("Really?", true)]

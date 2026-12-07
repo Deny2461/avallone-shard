@@ -41,7 +41,8 @@ def data_generation(tables, lists):
 def readiness(tables, lists, held_hash, stamp):
     """3.9: the readiness reply - values already held in memory; no model, no Ollama, no table read."""
     return {"errands": 1, "boot": BOOT_ID, "data_gen": data_generation(tables, lists),
-            "stamp_ok": bool(stamp) and stamp == held_hash}
+            "stamp_ok": bool(stamp) and stamp == held_hash,
+            "goods": 1 if isinstance(lists.get("goods"), dict) else 0}     # build 2: this brain knows goods orders
 
 
 def may_ask(dial):
@@ -231,7 +232,43 @@ def prove(w, req, final_check=None):
         return None
 
 
+def _prove_goods(w, req, ok):
+    """Build 2 (design: Projects/Avallone-Goods-Errand-Design.md 3.4): the sentences of a goods order, for the ask and
+    again for the yes. The shard decides everything else - the trade, the amount, the coin - and hands in the deed
+    with no call here: it keeps these sentences on its row. Nothing is drawn but the wording, by the seed."""
+    step, sender, good, seed = req.get("step"), req.get("sender"), req.get("goods"), req.get("seed")
+    g = w.lists.get("goods")
+    if (step not in ("ask", "accept") or w.held is None or not isinstance(g, dict) or not seed
+            or not isinstance(good, str) or not errands_text.GOOD.match(good) or not isinstance(sender, str)):
+        return None
+    s = w.at(sender)
+    if s is None:                                         # a seated ordinary resident on the usable town list, now
+        return None
+    out = {"step": step, "kind": "goods", "route": "order", "sender": sender, "good": good,
+           "digest": errands_text.goods_digest(sender=(sender, s[2]["name"]), good=good,
+                                               goods_version=g["goods_version"]),
+           "lists_version": w.lists["lists_version"], "data_gen": data_generation(w.tables, w.lists),
+           "sender_map": s[0], "sender_town": s[1]}
+
+    def say(name, rows=None):
+        text = errands_text.fill(_pick(rows or g[name], "goods." + name, seed)["text"], {"good": good},
+                                 w.lists["speech_max"])
+        if not ok(text):
+            raise errands_text.Refused("final check")
+        return text
+
+    if step == "ask":
+        out["ask_line"] = say("ask")
+        out["no_line"] = say("no", w.lists["no"])
+    out["yes_line"] = say("yes")
+    for name in ("wait", "wrong", "thanks", "bonus", "prize", "fifth"):
+        out[name + "_line"] = say(name)
+    return out
+
+
 def _prove(w, req, ok):
+    if req.get("kind") == "goods":
+        return _prove_goods(w, req, ok)
     step, kind, route = req.get("step"), req.get("kind"), req.get("route")
     sender, receiver, about_id = req.get("sender"), req.get("receiver"), req.get("about")
     seed, line_key = req.get("seed"), req.get("line_key")

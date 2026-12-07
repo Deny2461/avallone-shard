@@ -38,6 +38,8 @@ public static class TownsfolkTalk
         public readonly List<AiLine> History = [];
         public DateTime Last;
         public string FollowRumour; // Phase 5b: the rumour just told, for a follow-up; never its text
+        public string Teased;       // RumourSpeech.TeaseOf the last reply: not null = it was a greeting tease
+        public DateTime TeasedAt;   // when that tease was said - its age is counted from here, not from the last line
     }
 
     public static void Configure()
@@ -153,7 +155,7 @@ public static class TownsfolkTalk
         }
 
         var now = Core.Now;
-        if (_nextHeard.TryGetValue(from, out var next) && now < next)
+        if (InGap(from, text, now))
         {
             Skip(from, text, "per-player 3 s cooldown");
             return;
@@ -263,6 +265,15 @@ public static class TownsfolkTalk
     public static bool NewsTakenOrServiced(SpeechEventArgs e) =>
         e != null && (ReferenceEquals(e, _claimedNews) || ReferenceEquals(e, _servicedNews));
 
+    // The gap between one line and the next from the same player (it holds down calls to the model). The answer to a
+    // waiting job offer is let through: the townsperson's "have you time" and the described job are said with no wait,
+    // a quick "ok" lands inside the gap, and a dropped line would still use the offer up (the owner on dev, 2026-12-05).
+    private static bool InGap(Mobile from, string text, DateTime now) =>
+        _nextHeard.TryGetValue(from, out var next) && now < next &&
+        !Server.Avallone.Errands.Errands.OfferWaitsFor(from, PickListener(from, text, now));
+
+    internal static bool InGapForTests(Mobile from, string text, DateTime now) => InGap(from, text, now);
+    internal static void HeardForTests(Mobile from, DateTime now) => _nextHeard[from] = now + PerPlayerCooldown;
     internal static void OnSpeechForTests(SpeechEventArgs e) => OnSpeech(e);
     internal static void ClaimForTests(SpeechEventArgs e) => _claimedNews = e;
 
@@ -694,6 +705,7 @@ public static class TownsfolkTalk
     {
         var key = (npc.Serial, from.Serial);
         var firstLine = !_talks.TryGetValue(key, out var talk) || Core.Now - talk.Last > ConversationWindow;
+        var teased = talk != null && Core.Now - talk.TeasedAt <= Server.Avallone.Rumours.RumourSpeech.TeaseWindow ? talk.Teased : null;
         if (talk == null)
         {
             Prune();
@@ -723,6 +735,10 @@ public static class TownsfolkTalk
             {
                 spoke.Value = true;
                 talk.Last = Core.Now;
+                // Another reply has taken the turn: a hint or a tale from before it is no longer what the next line
+                // answers (Codex "Goods 3" N5).
+                talk.Teased = null;
+                talk.FollowRumour = null;
             }
 
             return errand.Spoke;
@@ -735,7 +751,7 @@ public static class TownsfolkTalk
             PersonaKey = PersonaKey,
             PersonaVars = PersonaVarsFor(npc),
             History = Server.Avallone.Rumours.RumourSpeech.History(talk.History),
-            Rumours = Server.Avallone.Rumours.RumourSpeech.Ask(npc, from, text, firstLine, follow, Server.Avallone.Rumours.RumourSpeech.TownOf(npc)),
+            Rumours = Server.Avallone.Rumours.RumourSpeech.Ask(npc, from, text, firstLine, follow, Server.Avallone.Rumours.RumourSpeech.TownOf(npc), teased),
             Standing = Relations.Standing(npc, from), // 5c-2 2b
             Party = TravelParty.For(npc, from), // Stage A1: companions + pets the NPC can see
             Falling = RealWeather.Word(npc), // rumour step C3
@@ -789,17 +805,22 @@ public static class TownsfolkTalk
         // Design v6 12.3: the ask is a code-written errand sentence and is NOT added to the history the model is sent.
         if (!exchange)
         {
-            Server.Avallone.Errands.Errands.AfterReply(
-                npc, from, errand, reply.Errand,
-                ReferenceEquals(spoken, filled) && fix == null && reply.Rumour == null && reply.Conduct == null &&
-                reply.Kind is not ("decency" or "shop"), openingRevision
-            );
+            var plain = ReferenceEquals(spoken, filled) && fix == null && reply.Rumour == null && reply.Conduct == null &&
+                        reply.Kind is not ("decency" or "shop");
+            var asked = Server.Avallone.Errands.Errands.AfterReply(npc, from, errand, reply.Errand, plain, openingRevision);
+            // Goods errands: on a plain reply where nothing was asked, a tradesperson may add one of two fixed remarks.
+            if (asked == null && plain)
+            {
+                Server.Avallone.Errands.Errands.AfterPlainReply(npc, from);
+            }
         }
 
         Relations.Visited(npc, from); // 5c-2 2b: familiarity + the day's warmth, only once a reply was really said
         Relations.Conduct(npc, from, reply);
         talk.Last = Core.Now;
         talk.FollowRumour = Server.Avallone.Rumours.RumourSpeech.FollowId(reply);
+        talk.Teased = Server.Avallone.Rumours.RumourSpeech.TeaseOf(reply);
+        talk.TeasedAt = Core.Now;
         Server.Avallone.Rumours.Corrections.AfterReply(npc, from, reply, openingRevision); // Part A: a ticket, or none
         Remember(talk.History, "player", text);
         Remember(talk.History, "npc", TravelParty.ForHistory(Server.Avallone.Rumours.RumourSpeech.HistoryText(reply, spoken), request.Party));

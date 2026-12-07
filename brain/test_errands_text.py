@@ -1,4 +1,5 @@
 """Errands step, build 1: the text layer (errands_text.py). Run: python3 test_errands_text.py"""
+import copy
 import json
 import os
 import sys
@@ -36,6 +37,33 @@ class Lists(unittest.TestCase):
         self.assertIn(D["system"]["more_than_one"].replace("{S}", "{npc.Name}"), source)
         for r in D["neutral"]:
             self.assertIn('"' + r["text"] + '"', source)
+        # the opening lines (approved by the owner 2026-11-26): the same words in the shard's code, one constant each
+        names = {"opening.word.1": "OpeningWord", "opening.ask_after.1": "OpeningAskAfter",
+                 "opening.introduce.1": "OpeningIntroduce", "opening.goods.1": "OpeningGoods"}
+        self.assertEqual(sorted(r["key"] for r in D["opening"]), sorted(names))
+        for r in D["opening"]:
+            self.assertIn(names[r["key"]] + ' = "' + r["text"] + '";', source)
+        # the goods hint and the known-supplier greeting (approved by the owner 2026-11-24): one constant each, beside the goods code
+        with open(os.path.join(os.path.dirname(cs), "ErrandGoods.cs"), encoding="utf-8") as fh:
+            goods_source = fh.read()
+        names = {"remark.hint.1": "GoodsHint", "remark.greeting.1": "GoodsGreeting"}
+        self.assertEqual(sorted(r["key"] for r in D["remarks"]), sorted(names))
+        for r in D["remarks"]:
+            self.assertIn(names[r["key"]] + ' = "' + r["text"] + '";', goods_source)
+
+    def test_a_remark_with_a_slot_a_digit_or_a_coin_word_is_refused(self):
+        for text in ("They say {S} remembers.", "They say 5 tradesmen remember.", "They say there is gold in it."):
+            d = copy.deepcopy(D)
+            d["remarks"][0]["text"] = text
+            with self.assertRaises(et.Refused):
+                et.check_lists(d)
+
+    def test_an_opening_line_with_a_slot_a_digit_or_a_coin_word_is_refused(self):
+        for text in ("Say, {S} has a job for you.", "Say, I need 5 things.", "Say, there is gold in it."):
+            d = copy.deepcopy(D)
+            d["opening"][0]["text"] = text
+            with self.assertRaises(et.Refused):
+                et.check_lists(d)
 
     def test_every_kind_and_route_has_an_ask_line(self):
         for kind, route in et.KIND_ROUTES:

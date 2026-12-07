@@ -459,7 +459,7 @@ public class ErrandsTests : IDisposable
     [Theory]
     [InlineData("maybe later")]
     [InlineData("yes, but tell me of the road first")]   // was "yes, but what does it pay": since 2026-11-22 a pay word keeps the offer open
-    [InlineData("sure")]
+    [InlineData("sure, but later")]                      // was "sure": since 2026-12-02 a bare "sure" agrees (the owner)
     public async Task AnythingElseClosesTheMatterAndGoesToAnOrdinaryTurn(string text)
     {
         await Asked();
@@ -961,7 +961,7 @@ public class ErrandsTests : IDisposable
 
         Assert.Contains("stay under review", Errands.ClearFault());             // clearing gives nothing and erases nothing
         Assert.Equal(PayState.Review, row.Coin);
-        Assert.Equal("Nothing to settle there. Use: settle <n> coin paid|owed, or settle <n> karma closed.", Errands.Settle(row.Id, "karma", "closed", "Op"));
+        Assert.Equal("Nothing to settle there. Use: settle <n> coin paid|owed, settle <n> karma closed, settle <n> deed taken|kept, or settle <claim> item paid|owed.", Errands.Settle(row.Id, "karma", "closed", "Op"));
         Assert.Contains("settled as owed", Errands.Settle(row.Id, "coin", "owed", "Op"));
         Errands.Collect(_p);
         Assert.Equal((PayState.Paid, gold + 150), (row.Coin, GoldInPack()));
@@ -2468,6 +2468,323 @@ public class ErrandsTests : IDisposable
         {
             AiGateway.Client = null;
             AiGateway.ResetForTests();
+        }
+    }
+
+    // ================================================================================================================
+    // The opening line (the owner, 2026-11-25): the reply is followed by one short line; the ask itself waits for.
+    // ================================================================================================================
+
+    private async Task<Errands.Turn> Opened(string kind = "word", string route = "cousin")
+    {
+        Errands.SetOpeningLineForTests(true);
+        await Lease();
+        var turn = await Errands.BeforeTurnAsync(_sender, _p, "good day", _revision, false);
+        Assert.NotNull(turn.Ask);
+        var line = kind switch
+        {
+            "word"      => Errands.OpeningWord,
+            "ask_after" => Errands.OpeningAskAfter,
+            _           => Errands.OpeningIntroduce
+        };
+        Assert.Equal(line, Errands.AfterReply(_sender, _p, turn, AskProof(turn, kind, route), true, _revision));
+        return turn;
+    }
+
+    [Theory]
+    [InlineData("yes")]
+    [InlineData("Sure!")]
+    [InlineData("ok")]
+    [InlineData("what is it?")]
+    [InlineData("What do you need?")]
+    [InlineData("how much does it pay?")]
+    public async Task AfterTheOpeningLineGoOnBringsTheAskOnTheSameTicketAndOnlyThenDoesYesAgree(string goOn)
+    {
+        await Opened();
+        var ticket = Errands.TicketForTests(_sender, _char);
+        Assert.True(ticket.Opening);
+        var (id, at, proof) = (ticket.Id, ticket.At, ticket.Proof);
+        var askedAt = Errands.AskedAtForTests(_senderId, _char);
+        Assert.Equal(_ownTime, askedAt);                                         // the cooldown starts at the opening line
+        _now += TimeSpan.FromSeconds(20);
+
+        var told = await Line(_sender, goOn);
+        Assert.True(told.Handled && told.Spoke);
+        Assert.Equal(AskLine, told.Said);                                        // the ask itself, whole
+        Assert.Null(told.Ask);                                                   // no model turn
+        Assert.Empty(_brain.Proofs);                                             // no brain call
+        Assert.Empty(Errands.RowsForTests);                                      // and NOTHING is agreed, even by "yes"
+        Assert.Same(ticket, Errands.TicketForTests(_sender, _char));
+        Assert.Equal((id, at), (ticket.Id, ticket.At));
+        Assert.Same(proof, ticket.Proof);
+        Assert.False(ticket.Opening || ticket.Broken || ticket.AskedOnce);
+        Assert.Equal(_revision, ticket.Revision);
+        Assert.Equal(1, Errands.WatchedForTests);
+        Assert.Equal(askedAt, Errands.AskedAtForTests(_senderId, _char));
+
+        var row = Assert.Single(await YesThenRows());
+        Assert.Equal((id, Errands.SpeechHash(AskLine)), (row.AskSeed, row.AskHash));
+        Assert.Equal("accept", Step(Assert.Single(_brain.Proofs)));
+        Assert.Equal(0, Errands.WatchedForTests);
+    }
+
+    [Fact]
+    public async Task NoToTheOpeningLineGetsTheNoLineAndNothingIsMade()
+    {
+        await Opened();
+        var turn = await Line(_sender, "no thanks");
+        Assert.True(turn.Handled && turn.Spoke);
+        Assert.Equal("No matter. It will keep.", turn.Said);
+        Assert.Null(Errands.TicketForTests(_sender, _char));
+        Assert.Equal(0, Errands.WatchedForTests);
+        Assert.False((await Line(_sender, "yes")).Handled);
+        Assert.Empty(Errands.RowsForTests);
+        Assert.Empty(_brain.Proofs);
+    }
+
+    [Theory]
+    [InlineData("and how is trade")]
+    [InlineData("sure, but later")]
+    [InlineData("farewell")]
+    public async Task AnyOtherLineAfterTheOpeningLineClosesTheMatter(string text)
+    {
+        await Opened();
+        var turn = await Line(_sender, text);
+        Assert.False(turn.Handled);
+        Assert.Equal("{\"step\":\"closed\"}", JsonSerializer.Serialize(turn.Ask, Snake));
+        Assert.Null(Errands.TicketForTests(_sender, _char));
+        Assert.Equal(0, Errands.WatchedForTests);
+        Assert.False((await Line(_sender, "yes")).Handled);
+        Assert.Empty(Errands.RowsForTests);
+        Assert.Empty(_brain.Proofs);
+    }
+
+    [Fact]
+    public async Task TheHundredAndTwentySecondsRunFromTheOpeningLineAndAreNotExtended()
+    {
+        await Opened();
+        var at = Errands.TicketForTests(_sender, _char).At;
+        _now += TimeSpan.FromSeconds(100);
+        Assert.Equal(AskLine, (await Line(_sender, "go on")).Said);
+        Assert.Equal(at, Errands.TicketForTests(_sender, _char).At);
+        _now += TimeSpan.FromSeconds(21);                                        // 121 seconds after the opening line
+        await Lease();
+        Assert.False((await Line(_sender, "yes")).Handled);
+        Assert.Empty(Errands.RowsForTests);
+        Assert.Empty(_brain.Proofs);
+    }
+
+    [Fact]
+    public async Task GoOnAfterTheTicketsLifeBringsNoAsk()
+    {
+        await Opened();
+        _now += Errands.TicketLife + TimeSpan.FromSeconds(1);
+        var turn = await Line(_sender, "sure");
+        Assert.False(turn.Handled);
+        Assert.Null(turn.Ask);
+        Assert.Null(Errands.TicketForTests(_sender, _char));
+        Assert.Equal(0, Errands.WatchedForTests);
+    }
+
+    [Fact]
+    public async Task AfterTheAskOneQuestionIsStillAnsweredAndYesStillAgrees()
+    {
+        await Opened();
+        Assert.Equal(AskLine, (await Line(_sender, "what is it?")).Said);
+        Assert.Equal(Errands.RewardLine, (await Line(_sender, "what does it pay?")).Said);
+        Assert.Single(await YesThenRows());
+    }
+
+    [Fact]
+    public async Task AnIntroductionCountsAsOfferedOnlyOnceItIsReallyDescribed()
+    {
+        await Opened("introduce", "contact");
+        Assert.False(Errands.IntroOfferedForTests(_senderId, _char));            // only the opening line so far
+        var ticket = Errands.TicketForTests(_sender, _char);
+        var told = await Line(_sender, "who?");
+        Assert.True(told.Spoke);
+        Assert.Equal(ticket.Proof.AskLine, told.Said);
+        Assert.True(Errands.IntroOfferedForTests(_senderId, _char));
+    }
+
+    [Fact]
+    public async Task AnIntroductionNeverDescribedMayBeOfferedAgain()
+    {
+        await Opened("introduce", "contact");
+        Assert.True((await Line(_sender, "not now")).Spoke);                     // declined at the opening line
+        Assert.False(Errands.IntroOfferedForTests(_senderId, _char));
+    }
+
+    // ================================================================================================================
+    // the owner on live, 2026-12-02.
+    // ================================================================================================================
+
+    [Theory]
+    [InlineData("will do!")]
+    [InlineData("Happy to")]
+    [InlineData("I'd be glad to")]
+    [InlineData("what can I do for you?")]
+    public async Task APlainWillingReplyToTheOpeningLineBringsTheAsk(string goOn)
+    {
+        await Opened();
+        var told = await Line(_sender, goOn);
+        Assert.True(told.Handled && told.Spoke);
+        Assert.Equal(AskLine, told.Said);
+        Assert.Empty(Errands.RowsForTests);                                      // nothing is agreed by it
+    }
+
+    [Theory]
+    [InlineData("will do!")]
+    [InlineData("I'll do that")]
+    [InlineData("Happy to, Tomas")]
+    [InlineData("sure")]
+    [InlineData("Ok")]
+    [InlineData("I can do that")]
+    public async Task APlainWillingReplyToTheAskAgrees(string yes)
+    {
+        await Asked();
+        var turn = await Line(_sender, yes);
+        Assert.True(turn.Handled && turn.Spoke, "the agreement was not honoured");
+        Assert.Equal(ErrandState.Accepted, Assert.Single(Errands.RowsForTests).State);
+    }
+
+    [Theory]
+    [InlineData("farewell")]
+    [InlineData("Goodbye, Tomas")]
+    [InlineData("Safe travels!")]
+    public async Task AnOfferIsNeverStartedOnAGoodbyeAndNothingIsUsedUp(string goodbye)
+    {
+        await Lease();
+        var rolls = 0;
+        Errands.Dice = _ =>
+        {
+            rolls++;
+            return 0;
+        };
+        var turn = await Errands.BeforeTurnAsync(_sender, _p, goodbye, _revision, false);
+        Assert.False(turn.Handled);
+        Assert.Null(turn.Ask);
+        Assert.Null(turn.TicketId);
+        Assert.Equal(0, rolls);                                                  // the dice were not thrown
+        Assert.Empty(_brain.Proofs);
+
+        // the positive control: the very next ordinary line may bring the offer
+        var next = await Line(_sender, "good day");
+        Assert.NotNull(next.Ask);
+        Assert.Equal(1, rolls);
+    }
+
+    [Fact]
+    public async Task ThroughTheRealConversationCode_AGoodbyeBringsNoOfferAndTheNextLineDoes()
+    {
+        var talker = Talk();
+        try
+        {
+            Errands.SetOpeningLineForTests(true);
+            await Lease();
+            await Says(_sender, "Farewell");
+            Assert.Equal(1, talker.Calls);
+            Assert.Empty(talker.Errands);                                        // the model was asked for no errand
+            Assert.Null(Errands.TicketForTests(_sender, _char));
+
+            await Says(_sender, "good day");                                     // positive control
+            Assert.Equal(["ask"], talker.Errands);
+            Assert.True(Errands.TicketForTests(_sender, _char).Opening);
+        }
+        finally
+        {
+            AiGateway.Client = null;
+            AiGateway.ResetForTests();
+            Conversation.ResetForTests();
+        }
+    }
+
+    // As the speech handler takes a line said straight after the last one: counted, the gap looked at, and answered
+    // only if the gap did not drop it. True = dropped.
+    private async Task<bool> SaidInsideTheGapIsDropped(Mobile npc, string text)
+    {
+        TownsfolkTalk.HeardForTests(_p, Core.Now);
+        Exchange.NoteSpeech(_p);
+        NameResolver.ResetCacheForTests();
+        if (TownsfolkTalk.InGapForTests(_p, text, Core.Now))
+        {
+            return true;
+        }
+
+        await TownsfolkTalk.RespondForTests((BaseCreature)npc, _p, text, null);
+        return false;
+    }
+
+    // the owner on dev, 2026-12-05: Averill described an order, his came within three seconds, the gap between lines
+    // dropped it, it still counted as his next line, and the offer was gone.
+    [Fact]
+    public async Task ThroughTheRealConversationCode_AQuickAnswerToAnOfferIsNotDroppedByTheGapBetweenLines()
+    {
+        var talker = Talk();
+        Conversation.ResetForTests();
+        try
+        {
+            Errands.SetOpeningLineForTests(true);
+            await Lease();
+            Assert.True(await SaidInsideTheGapIsDropped(_sender, "good day"));   // positive control: no offer waits
+            Assert.Equal(0, talker.Calls);
+
+            await Says(_sender, "good day");                                     // a reply, then "have you time"
+            Assert.True(Errands.TicketForTests(_sender, _char).Opening);
+
+            // the next line, counted: it is this townsperson's to hear at once, and nobody else's
+            TownsfolkTalk.HeardForTests(_p, Core.Now);
+            Exchange.NoteSpeech(_p);
+            NameResolver.ResetCacheForTests();
+            Assert.True(Errands.OfferWaitsFor(_p, _sender));
+            Assert.False(Errands.OfferWaitsFor(_p, _receiver));
+            Assert.False(TownsfolkTalk.InGapForTests(_p, "sure", Core.Now));
+            await TownsfolkTalk.RespondForTests(_sender, _p, "sure", null);       // the job is described
+            Assert.False(Errands.TicketForTests(_sender, _char).Opening);
+
+            Assert.False(await SaidInsideTheGapIsDropped(_sender, "ok"));        // the line that was lost on dev
+            Assert.Equal(ErrandState.Accepted, Assert.Single(Errands.RowsForTests).State);
+            Assert.Equal(1, talker.Calls);                                       // and no call to the model for either
+
+            Assert.True(await SaidInsideTheGapIsDropped(_sender, "good day"));   // answered: the gap holds again
+            Assert.Equal(1, talker.Calls);
+        }
+        finally
+        {
+            AiGateway.Client = null;
+            AiGateway.ResetForTests();
+            Conversation.ResetForTests();
+        }
+    }
+
+    [Fact]
+    public async Task TheAnswerToAnOfferReachesWhoeverMadeItThoughAnotherStandsNearerAndTheTalkHadEnded()
+    {
+        Conversation.ResetForTests();
+        try
+        {
+            var nell = new Provisioner { Name = "Nell" };
+            nell.MoveToWorld(_p.Location, Map.Felucca);                          // on the traveller's own tile: the nearest
+            _made.Add(nell);
+
+            // the talk with Tomas has ended on a goodbye, as it had on live
+            Conversation.Note(_p, _sender, "farewell");
+            Conversation.EndClosingForTests(_p);
+            NameResolver.ResetCacheForTests();
+            Assert.Same(nell, TownsfolkTalk.PickListener(_p, "sure", Core.Now));  // positive control: the nearest takes it
+
+            await Opened();                                                      // Tomas's offer is said and its ticket kept
+            NameResolver.ResetCacheForTests();
+            Assert.Same(_sender, TownsfolkTalk.PickListener(_p, "sure", Core.Now));
+            Assert.Same(_sender, TownsfolkTalk.PickListener(_p, "what is the errand", Core.Now));
+
+            // and after the go-on line the ask is still his to answer
+            Assert.Equal(AskLine, (await Line(_sender, "sure")).Said);
+            Assert.Same(_sender, TownsfolkTalk.PickListener(_p, "will do", Core.Now));
+        }
+        finally
+        {
+            Conversation.ResetForTests();
         }
     }
 }

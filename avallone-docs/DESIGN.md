@@ -680,9 +680,10 @@ town, the line is simply absent: it is never guessed.
 
 ### Errands
 
-A townsperson may ask a player a favour. There are three kinds so far, and none involves an item: **carry word** to
+A townsperson may ask a player a favour. Three kinds involve no item: **carry word** to
 someone (done when the message is delivered), **ask after** kin and bring the answer back (done on the return), and an
-**introduction** ("say I sent you": the receiver starts out warmer, and it pays in standing only).
+**introduction** ("say I sent you": the receiver starts out warmer, and it pays in standing only). A fourth kind, the
+**goods order**, is described at the end of this section.
 
 - **Who asks, and when.** Only someone who knows the player a little: the two have talked on at least two different
   days and the townsperson's regard is not cold. Then it is a matter of chance (one in four by default), with at most
@@ -696,9 +697,18 @@ someone (done when the message is delivered), **ask after** kin and bring the an
   a versioned list of fixed sentences, filled in by code and stored with the errand as text and hash. The model is
   given only a short pointer line so that the talk around the errand stays in character, and it is told not to say yes
   or no to a detail the player guesses at.
-- **Consent is a closed list.** An offer is accepted only by a line on the yes list and refused by one on the no list.
-  Two questions keep an offer open: what it pays (a fixed answer) and "say it again" (the stored sentence, word for
-  word). Anything else lets the offer lapse; nothing is ever accepted on a guess.
+- **Consent is read by the shard, never by the model.** An offer is accepted by a line on the yes list and refused by
+  one on the no list. The lists began very strict and turned away plain agreement in play ("Yes, I can do that",
+  "will do!"), so a short line is now also read by its words: it agrees when it starts with an agreeing word ("yes",
+  "aye", "sure", "ok", "yeah" and a few more) and every other word is a plain agreeing word. "Yes if you pay more"
+  and "sure, but later" do not agree, a line with a question mark never does, and neither does a question typed
+  without its mark ("sure, can you do that"), which is told from "sure, I can do that" by its word order. Two
+  questions keep an offer open: what it pays (a fixed answer) and "say it again" (the stored sentence, word for
+  word). Anything else lets the offer lapse. The cost of a wrong yes is small and known: an errand the player did not
+  mean to take, which lapses and uses one of the day's allowance.
+- **An opening line, as a setting.** With it on, a townsperson first asks only whether the traveller has time for a
+  job and describes the errand when told to go on. Nothing is agreed by "go on"; the ask that follows still needs
+  its own yes.
 - **Proof at every step.** For the ask, the yes, the delivery and the return the shard sends ids and keys only. The
   brain looks the people up in the records it holds now, re-runs the route's rules and answers with a proof: the
   request echoed, the data generation, a digest of the facts and the sentence. The shard acts only if all of it
@@ -716,6 +726,46 @@ someone (done when the message is delivered), **ask after** kin and bring the an
 - **Limits.** This step went live after a short play test and has not been tried against players who set out to cheat
   it. When the town list changes, errands can pause for up to twenty seconds until the brain holds the new list. A
   character with very high karma gains none from an errand, as with any small good deed in the game.
+
+**Goods orders.** A townsperson whose trade uses a raw material may ask for it instead of a message: smiths and
+tinkers for iron ingots, carpenters and bowyers for boards, tailors and weavers for bolts of cloth, tanners and
+cobblers for leather, alchemists for empty bottles, scribes for blank scrolls, mages and herbalists for one of the
+eight reagents. The conditions for asking are the same as for a message; a setting decides how often an ask is for
+goods.
+
+- **Everything is fixed at the offer.** The character's total skill puts the order in one of four brackets, read
+  once. The bracket sets the amount and the rate; the coin is amount times a price from the settings file times the
+  rate, with a small roll either way. The price is not read off a live vendor, so a town's prices never move an order.
+  The offer is shown as a system message with the exact amount, the good, the coin and the time allowed, and all of
+  it is written on the errand at the yes. On the yes the townsperson hands over an empty commodity deed.
+- **Luck is rolled at the hand-in, not at the offer,** so declining and asking again cannot shop for a winning order.
+  A bonus item is a matter of chance by bracket; on the larger brackets there is a small chance of a top prize.
+- **The hand-in is one step on the game thread.** The player drops the filled deed on the townsperson. The shard
+  reads the type and the count from the deed's own contents, never from its name or from anything said: the good
+  must be exactly the one ordered, in the plain material, in exactly the amount, within the time, to the townsperson
+  who asked and who still follows that trade. Any failure hands the deed back untouched and says what was asked and
+  what the deed holds.
+- **Record, mark, take, confirm, pay.** The completion is recorded first. Then the coin and every item won are
+  written on the errand as claims, each a full description of what is owed, and the deed is taken. Only after the
+  shard has seen that the deed and the goods in it are gone do the claims become payable. Coin and items are given
+  only from a written claim, and a claim is closed in the same step in which the thing lands in the pack; what does
+  not fit stays owed for `[Errands collect`. If the take does not go through cleanly, nothing is paid, the claims are
+  held and a fault flag calls an operator, who settles it by typed command. Nothing is rolled twice and nothing is
+  re-made from a changed settings file.
+- **The supplier's gift.** Each character has one count across all goods orders. At every fifth order the trade of
+  the townsperson who took it sets three choices from that trade's gift list, and the player picks one with
+  `[Errands gift`. A choice not yet made waits; a second gift earned meanwhile waits behind it. One of the gifts is
+  a **trade apron**, a blessed apron that adds a little to one craft skill while worn.
+- **Deploy order cannot strand a deed.** The brain says in its readiness answer whether it knows goods orders; a
+  shard talking to an older brain offers, accepts and takes none. The goods sentences have their own version number,
+  so a message errand open at the moment of an update keeps its fingerprint.
+- **Settings and their scale.** Every amount, price, chance and reward list is in `goods.json`, checked whole when
+  the shard starts; a file with an error keeps goods offers off, and a file that could pay more than a fixed ceiling
+  for one order is refused. The shipped values are generous on purpose: this is a shard of one to four players, and
+  an order has to be worth more than a message errand for the hours it takes. A public shard should lower them.
+- **A known supplier is greeted as one.** A townsperson who has had goods from a character before may say so in a
+  code-written line; the count comes from the recorded completions, never from the model.
+- **Limits.** Goods orders have been played by one player and were not tested against players set on cheating them.
 
 ## 13. Companions
 
@@ -791,11 +841,15 @@ Avallónë also tunes the game itself. Each rule is a setting in `AvalloneRules`
 - one speech colour for townsfolk and creatures (green) and one for companions and wanderers (yellow), from a single rule
 - Discordance lowers the discorded creature's own defence chance (the stock code lowered its *target's* by mistake), and a guild
   war that runs out tells the winner it won (the stock code told it "draw")
+- empty bottles and blank scrolls can be put in a commodity deed without Mondain's Legacy (goods orders need it)
+- runic tools can roll the stronger Mondain's Legacy property strengths (off by default)
+- a pet that is released keeps the name its owner gave it
+- opening your own paperdoll is not held up by the wait between actions
 
 ## 17. Testing and review
 
-- **Tests:** about 545 C# tests for the Avallónë code inside a content test suite of about 2,380, and about
-  1,100 brain tests. Privately there is also a byte-identical "golden" check that compares prompts with an earlier
+- **Tests:** about 615 C# tests for the Avallónë code inside a content test suite of about 2,650, and about
+  1,150 brain tests. Privately there is also a byte-identical "golden" check that compares prompts with an earlier
   revision; it needs the private history, so it is not in the public copy.
 - **Model trials:** a harness replays fixed conversations against candidate models, measuring speed and
   checking persona, era and refusal behaviour, before any model change.

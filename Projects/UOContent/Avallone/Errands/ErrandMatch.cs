@@ -35,14 +35,31 @@ public static class ErrandMatch
     public const int MaxLength = 40;
     public const int MaxQuestionLength = 60; // the longest entry, a name and a '?' come to 44
 
-    // The starting lists (design v5 3.6). "sure", "ok" and "okay" are left off on purpose (Codex R2: common
-    // acknowledgements); add them only if a consent measurement supports it.
+    // The starting lists (design v5 3.6). "sure", "ok" and "okay" were left off at first (Codex R2: common
+    // acknowledgements). the owner, chat, 2026-12-02: - with the opening line a job is only
+    // described after the traveller has said go on, so a "sure" that follows it answers the job. They are on the list
+    // now, with "I can do that". The error this allows is the one LooseAnswer already allows: an errand the player did
+    // not mean to take, which lapses and uses one of the day's allowance.
     public static readonly string[] DefaultYes =
     [
         "yes", "aye", "yes i will", "aye i will", "i will", "i will do it", "i'll do it", "gladly", "i accept",
         "of course", "certainly", "very well", "consider it done",
         // the same two phrases as a player naturally types them (build finding, for the code review):
-        "yes, i will", "aye, i will"
+        "yes, i will", "aye, i will",
+        // the owner on live, 2026-12-02: came to nothing. Plain agreement to a job that has just been described:
+        "will do", "i will do that", "i'll do that", "happy to", "glad to", "with pleasure", "count me in",
+        // and, by his decision the same day:
+        "sure", "ok", "okay", "i can do that", "i can do it",
+        // Codex "Goods 5" note 1 (the owner, chat, 2026-12-05): 41 plain agreements that still came to
+        // nothing once the job had been described - several of them already meant "go on" at the opening line.
+        "absolutely", "definitely", "indeed", "happily", "willingly", "all right", "alright", "you bet", "my pleasure",
+        "i'd be glad to", "i'd be happy to", "i would be glad to", "i would be happy to", "i am happy to",
+        "i'm happy to", "i am glad to", "i'm glad to", "i'd love to", "i would love to", "happy to help",
+        "glad to help", "i'll help", "i will help", "i agree", "agreed", "deal", "it's a deal", "i accept the job",
+        "i accept the errand", "i'll take it", "i will take it", "yeah", "yep", "yup", "yea", "right away",
+        "i'll get it done", "i will get it done", "on it", "i'm on it", "leave it to me",
+        // and one more of the same kind, added with them:
+        "sure thing"
     ];
 
     public static readonly string[] DefaultNo =
@@ -51,9 +68,16 @@ public static class ErrandMatch
     // Words a name is never stripped as, beyond the words of the two lists: a townsperson called "Never" or "Maybe"
     // must not turn "never" or "maybe" into an empty line next to a yes.
     private static readonly string[] Guard =
-        ["not", "never", "maybe", "later", "if", "but", "don't", "dont", "won't", "wont", "and", "or", "sure", "ok", "okay"];
+        ["not", "never", "maybe", "later", "if", "but", "don't", "dont", "won't", "wont", "and", "or"];
+    // ("sure", "ok" and "okay" were guard words until 2026-12-02; they are yes-list entries now, and a word of a list is
+    // never stripped as a name either - IsListWord. The load check refuses an entry that is also a guard word.)
 
-    public static ErrandAnswer Classify(string raw, string npcName) => Classify(raw, npcName, DefaultYes, DefaultNo);
+    // The lists first, exactly as before; then, for the shard's own lists only, the line read by its words (LooseAnswer).
+    public static ErrandAnswer Classify(string raw, string npcName)
+    {
+        var listed = Classify(raw, npcName, DefaultYes, DefaultNo);
+        return listed != ErrandAnswer.Other ? listed : LooseAnswer(raw, npcName);
+    }
 
     public static ErrandAnswer Classify(string raw, string npcName, IReadOnlyList<string> yes, IReadOnlyList<string> no)
     {
@@ -88,6 +112,283 @@ public static class ErrandMatch
         }
 
         return Contains(no, text) ? ErrandAnswer.No : ErrandAnswer.Other;
+    }
+
+    // Decided by the owner, 2026-11-26 ( - the third time the exact list had turned away a plain yes of his:
+    // "Yes, I can do that"). Beyond the lists, a line of up to 60 characters is a yes when its FIRST word is "yes" or
+    // "aye" and EVERY other word is one of LooseYesWords - plain agreeing words, none of which turns down, sets a
+    // condition or asks. So "yes, I can do that" and "aye, gladly" agree; "yes, I know her", "yes if you pay more" and
+    // "yes but not now" do not. It is a no when its first word is "no" or "nay". A line with a '?' is never read.
+    // The error this allows: a yes meant as something else starts an errand the player can leave alone - it lapses and
+    // uses one of the day's allowance. Since 2026-12-02 (the owner) the first word may also
+    // be "sure", "ok" or "okay": "sure, I can do that" agrees; "sure, but later" still does not ("but", "later").
+    // Since 2026-12-05 the first word is any of LooseYesFirst, and a line that asks by its word order is not a yes
+    // (AsksByWordOrder): "sure, can you do that" does not agree.
+    public static readonly string[] LooseYesWords =
+    [
+        "yes", "aye", "i", "i'll", "can", "could", "will", "would", "shall", "do", "that", "it", "this", "for", "you",
+        "gladly", "of", "course", "certainly", "indeed", "please", "be", "glad", "happy", "to", "help", "am", "able",
+        "accept", "agree", "agreed", "consider", "done", "very", "well", "the", "a", "job", "errand", "order", "work",
+        "task", "take", "bring", "carry", "fetch", "deliver", "get", "have", "time", "now", "right", "away", "at", "once",
+        "with", "pleasure", "my", "friend", "good", "then", "so", "sure", "ok", "okay", "thanks", "deal", "count", "me",
+        "in", "them", "those", "message", "word", "and",
+        // 2026-12-05, with the 41 agreements above: the words they are made of, so "yes, I'd be glad to" agrees too.
+        // ("leave" is left out on purpose: "ok, leave me be" must not agree.)
+        "i'd", "i'm", "it's", "love", "all", "bet", "on", "absolutely", "definitely", "happily", "willingly",
+        "alright", "yeah", "yep", "yup", "yea"
+    ];
+
+    // The words a longer yes may START with (the rest must all be LooseYesWords). "yes" and "aye" from the start;
+    // "sure", "ok", "okay" since 2026-12-02; the others since 2026-12-05, so "yeah, I can do that" agrees as
+    // "yes, I can do that" does.
+    public static readonly string[] LooseYesFirst =
+    [
+        "yes", "aye", "sure", "ok", "okay", "yeah", "yep", "yup", "yea", "absolutely", "definitely", "certainly",
+        "indeed", "gladly", "alright"
+    ];
+
+    // Codex "Goods 5" note 1: the agreeing words alone cannot tell "sure, I can do that" from "sure, can you do that" -
+    // the same words in another order - so 70 questions typed without their '?' were read as a yes (28 of them since
+    // the loosening of 2026-11-26, 42 more once "sure" and "ok" could lead). A line asks by its word order when one of
+    // AskVerbs is followed at once by "I" or "you" and is NOT itself preceded by a subject: "can you ...",
+    // "will I ...", "do you have time". "I can", "that I will", "yes I will, I can do that" and the old "that will I"
+    // have their subject first and still agree. Such a line is "other": the offer ends and nothing is agreed.
+    public static readonly string[] AskVerbs = ["can", "could", "will", "would", "shall", "do", "am", "have"];
+    private static readonly string[] AskWho = ["i", "you"];
+    private static readonly string[] SubjectBefore = ["i", "you", "that", "it", "this"];
+
+    internal static bool AsksByWordOrder(string[] words)
+    {
+        for (var i = 0; i + 1 < words.Length; i++)
+        {
+            if (Array.IndexOf(AskVerbs, words[i]) >= 0 && Array.IndexOf(AskWho, words[i + 1]) >= 0 &&
+                (i == 0 || Array.IndexOf(SubjectBefore, words[i - 1]) < 0))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    internal static ErrandAnswer LooseAnswer(string raw, string npcName)
+    {
+        if (raw == null || raw.Length < 1 || raw.Length > MaxQuestionLength)
+        {
+            return ErrandAnswer.Other;
+        }
+
+        foreach (var ch in raw)
+        {
+            if (!(ch is >= 'a' and <= 'z' or >= 'A' and <= 'Z' or ' ' or '\'' or ',' or '.' or '!'))
+            {
+                return ErrandAnswer.Other;
+            }
+        }
+
+        var text = Tidy(raw.ToLowerInvariant());
+        var name = FirstName(npcName);
+        if (name.Length > 0 && !IsListWord(name, DefaultYes, DefaultNo) && Array.IndexOf(LooseYesWords, name) < 0)
+        {
+            text = StripName(text, name);
+        }
+
+        var words = text.Split([' ', ','], StringSplitOptions.RemoveEmptyEntries);
+        for (var i = 0; i < words.Length; i++)
+        {
+            words[i] = words[i].Trim('.', '!');
+        }
+
+        if (words.Length < 1)
+        {
+            return ErrandAnswer.Other;
+        }
+
+        if (words[0] is "no" or "nay")
+        {
+            return ErrandAnswer.No;
+        }
+
+        if (Array.IndexOf(LooseYesFirst, words[0]) < 0)
+        {
+            return ErrandAnswer.Other;
+        }
+
+        foreach (var word in words)
+        {
+            if (Array.IndexOf(LooseYesWords, word) < 0)
+            {
+                return ErrandAnswer.Other;
+            }
+        }
+
+        return AsksByWordOrder(words) ? ErrandAnswer.Other : ErrandAnswer.Yes;
+    }
+
+    // The opening line (the owner, 2026-11-25): with avallone.errands.openingLine on, a townsperson first asks only whether
+    // the traveller has time ("Say, would you have time for a job?") and describes the errand when the traveller says
+    // go on. These lines mean "go on". The list is wider than the yes list ON PURPOSE
+    // because nothing is agreed by them: they only bring the ask itself, which still needs a listed yes.
+    public static readonly string[] OpeningGoOn =
+    [
+        "sure", "ok", "okay", "i do", "i have", "i have time", "i might", "perhaps", "maybe", "depends", "that depends",
+        "it depends", "what is it", "what is it you need", "what do you need", "what do you want", "what errand",
+        "what job", "what message", "what work", "what favour", "what favor", "go on", "tell me", "tell me more",
+        "who", "who is it",
+        // the owner on live, 2026-12-02 ( ended an offer): an offer of help, said the other way round
+        "what can i do", "what can i do for you", "how can i help", "how can i help you", "how may i help",
+        "how may i help you", "can i help", "why not"
+    ];
+
+    // The traveller's line after the opening line. Yes = say the ask; No = the no line; Other = the offer is over.
+    // A listed yes, a listed question about the errand ("what did you want", "how much does it pay") or a go-on line.
+    public static ErrandAnswer Opening(string raw, string npcName)
+    {
+        var answer = Classify(raw, npcName);
+        if (answer != ErrandAnswer.Other)
+        {
+            return answer;
+        }
+
+        if (Question(raw, npcName, true) != ErrandQuestion.None)
+        {
+            return ErrandAnswer.Yes;
+        }
+
+        if (raw == null || raw.Length < 1 || raw.Length > MaxQuestionLength)
+        {
+            return ErrandAnswer.Other;
+        }
+
+        foreach (var ch in raw)
+        {
+            if (!(ch is >= 'a' and <= 'z' or >= 'A' and <= 'Z' or ' ' or '\'' or ',' or '.' or '!' or '?'))
+            {
+                return ErrandAnswer.Other;
+            }
+        }
+
+        var text = Tidy(raw.ToLowerInvariant().Replace('?', '.'));
+        var name = FirstName(npcName);
+        if (name.Length > 0 && !IsListWord(name, DefaultYes, DefaultNo) && !Contains(OpeningGoOn, name) && !IsOpeningWord(name))
+        {
+            text = StripName(text, name);
+        }
+
+        // "yes?" too: a question mark makes a yes no consent to an ASK, but here nothing is agreed
+        if (Contains(OpeningGoOn, text) || Contains(DefaultYes, text))
+        {
+            return ErrandAnswer.Yes;
+        }
+
+        return LooseOpening(text);
+    }
+
+    // the owner on dev, 2026-11-26: after the opening line ended the offer, because only whole listed
+    // lines meant go on. After the OPENING line only, a line is also read by its words: it means go on when it starts
+    // with a go-on word (or pair of words) and holds no turning-down word; it asks about the errand when it starts with
+    // "what", "who" or "which" and holds a word about the errand; it is a no when it starts with "no" or "nay".
+    // A wrong go-on costs one thing: the townsperson says what the errand is when the player meant something else.
+    // Nothing is agreed here - the ask that follows still needs a listed yes (Classify), which this does not touch.
+    public static readonly string[] LooseGoOnFirst =
+    [
+        "yes", "aye", "yea", "yeah", "yep", "sure", "ok", "okay", "certainly", "gladly", "perhaps", "maybe", "depends",
+        // the owner on live, 2026-12-02:
+        "yup", "absolutely", "indeed", "alright", "always", "anything", "possibly", "probably", "definitely", "surely",
+        "happily", "willingly", "listening"
+    ];
+
+    public static readonly string[] LooseGoOnPair =
+    [
+        "i can", "i could", "i would", "i will", "i'll", "i might", "i may", "i do", "i have", "i suppose", "i am", "i'm",
+        "of course", "very well", "go on", "tell me", "say on", "that depends", "it depends", "if you",
+        // the owner on live, 2026-12-02:
+        "will do", "happy to", "glad to", "be glad", "be happy", "all right", "with pleasure", "my pleasure",
+        "love to", "you bet", "do tell", "name it", "let's hear", "lets hear", "count me"
+    ];
+
+    public static readonly string[] LooseAskFirst = ["what", "what's", "who", "whom", "which"];
+
+    public static readonly string[] LooseAskWords =
+    [
+        "job", "work", "errand", "favour", "favor", "message", "task", "need", "needed", "want", "wanted", "stock",
+        "short", "meet", "someone", "mind", "help"
+    ];
+
+    public static readonly string[] LooseTurnDown =
+    [
+        "no", "nay", "not", "never", "cannot", "can't", "cant", "don't", "dont", "won't", "wont", "but", "busy", "later",
+        "sorry", "afraid", "leaving", "farewell", "goodbye", "bye", "nothing", "none"
+    ];
+
+    internal static ErrandAnswer LooseOpening(string text)
+    {
+        var words = text.Split([' ', ','], StringSplitOptions.RemoveEmptyEntries);
+        for (var i = 0; i < words.Length; i++)
+        {
+            words[i] = words[i].Trim('.', '!');
+        }
+
+        if (words.Length < 1 || words[0].Length < 1)
+        {
+            return ErrandAnswer.Other;
+        }
+
+        if (words[0] is "no" or "nay")
+        {
+            return ErrandAnswer.No;
+        }
+
+        if (Array.IndexOf(LooseAskFirst, words[0]) >= 0)
+        {
+            for (var i = 1; i < words.Length; i++)
+            {
+                if (Array.IndexOf(LooseAskWords, words[i]) >= 0)
+                {
+                    return ErrandAnswer.Yes;
+                }
+            }
+
+            return ErrandAnswer.Other;
+        }
+
+        var goOn = Array.IndexOf(LooseGoOnFirst, words[0]) >= 0 ||
+                   words[0] is "i'll" or "i'm" or "i'd" ||
+                   words.Length > 1 && Array.IndexOf(LooseGoOnPair, words[0] + " " + words[1]) >= 0;
+        if (!goOn)
+        {
+            return ErrandAnswer.Other;
+        }
+
+        foreach (var word in words)
+        {
+            if (Array.IndexOf(LooseTurnDown, word) >= 0)
+            {
+                return ErrandAnswer.Other;
+            }
+        }
+
+        return ErrandAnswer.Yes;
+    }
+
+    // a townsperson whose name is one of the opening step's own words is never stripped from the line
+    private static bool IsOpeningWord(string name)
+    {
+        foreach (var list in new[] { LooseGoOnFirst, LooseGoOnPair, LooseAskFirst, LooseAskWords, LooseTurnDown })
+        {
+            foreach (var entry in list)
+            {
+                foreach (var word in entry.Split(' '))
+                {
+                    if (word == name)
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
     }
 
     private static bool Contains(IReadOnlyList<string> list, string text)
@@ -449,6 +750,31 @@ public static class ErrandMatch
                 {
                     return $"'{entry}' is a guard word";
                 }
+            }
+        }
+
+        foreach (var word in LooseYesWords)
+        {
+            if (Array.IndexOf(LooseTurnDown, word) >= 0)
+            {
+                return $"'{word}' is an agreeing word and a turning-down word";
+            }
+        }
+
+        foreach (var word in LooseYesFirst)
+        {
+            if (Array.IndexOf(LooseYesWords, word) < 0)
+            {
+                return $"'{word}' may start a yes but is not an agreeing word";
+            }
+        }
+
+        // no listed yes may be turned away by the word-order rule, should a longer yes ever be read that way
+        foreach (var entry in DefaultYes)
+        {
+            if (AsksByWordOrder(entry.Split([' ', ','], StringSplitOptions.RemoveEmptyEntries)))
+            {
+                return $"'{entry}' is a listed yes that reads as a question";
             }
         }
 

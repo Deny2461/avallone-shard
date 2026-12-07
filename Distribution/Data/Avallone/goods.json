@@ -1,0 +1,85 @@
+{
+  // Avallone goods orders (errands build 2). Every number here is a setting; the shard checks the whole file when it
+  // starts and keeps goods offers OFF if anything in it is wrong ([Errands status says why).
+  // THESE VALUES SUIT A TINY PRIVATE SHARD (one to four players). An order pays up to twice what a vendor charges for
+  // the goods, on purpose. A public shard should lower ratePercent, the amounts and the chances before switching it on.
+  "version": 1,
+  "settings": {
+    "sharePercent": 50,          // when a townsperson could ask for goods or for a message carried: how often it is goods
+    "deadlineSeconds": 21600,    // six hours of the character's own errand time
+    "rollPercent": 10,           // the coin is rolled this far either side
+    "bracketEdges": [200, 400, 600],        // total skill: under 200 / 200-399 / 400-599 / 600 and up
+    "ratePercent": [125, 150, 175, 200],    // pay = amount x price x this, by bracket
+    "bonusOneIn": [10, 5, 3, 2],            // chance of a bonus item, by bracket
+    "prizePerMillion": 10000,    // chance of the top prize: 10000 = 1 %, 10 = 0.001 %, 0 = never
+    "prizeFromBracket": 2,       // the top prize is rolled from this bracket up (0 is the smallest; 2 = the two largest)
+    "giftEvery": 5,              // completed orders for a supplier's gift
+    "giftChoices": 3,            // how many gifts the player chooses among
+    "stackSize": 10,             // scrolls in a stack, potions in a bag
+    "karma": 50,
+    "hammerMetal": "Gold",       // the runic hammer given as a top prize
+    "hammerUses": 30,
+    "kitLeather": "HornedLeather", // the runic sewing kit given as a top prize
+    "kitUses": 30,
+    "scroll120Percent": 5,       // a power scroll's level: the champion's odds
+    "scroll115Percent": 35
+  },
+  // price = what a vendor charges for one. say = the word a townsperson uses; name = the word in the order's messages.
+  "goods": {
+    "IronIngot":    { "say": "iron ingots",   "name": "iron ingots",   "price": 5,   "amounts": [50, 100, 250, 500] },
+    "Board":        { "say": "boards",        "name": "boards",        "price": 3,   "amounts": [80, 160, 400, 800] },
+    "BoltOfCloth":  { "say": "bolts of cloth", "name": "bolts of cloth", "price": 100, "amounts": [3, 5, 12, 25] },
+    "Leather":      { "say": "leather",       "name": "cut leather",   "price": 6,   "amounts": [40, 80, 200, 400] },
+    "Bottle":       { "say": "empty bottles", "name": "empty bottles", "price": 5,   "amounts": [50, 100, 250, 500] },
+    "BlankScroll":  { "say": "blank scrolls", "name": "blank scrolls", "price": 5,   "amounts": [50, 100, 250, 500] },
+    "BlackPearl":   { "say": "black pearl",   "name": "black pearl",   "price": 5,   "amounts": [50, 100, 250, 500] },
+    "Bloodmoss":    { "say": "bloodmoss",     "name": "bloodmoss",     "price": 5,   "amounts": [50, 100, 250, 500] },
+    "Garlic":       { "say": "garlic",        "name": "garlic",        "price": 3,   "amounts": [80, 160, 400, 800] },
+    "Ginseng":      { "say": "ginseng",       "name": "ginseng",       "price": 3,   "amounts": [80, 160, 400, 800] },
+    "MandrakeRoot": { "say": "mandrake root", "name": "mandrake root", "price": 3,   "amounts": [80, 160, 400, 800] },
+    "Nightshade":   { "say": "nightshade",    "name": "nightshade",    "price": 3,   "amounts": [80, 160, 400, 800] },
+    "SpidersSilk":  { "say": "spiders' silk", "name": "spiders' silk", "price": 3,   "amounts": [80, 160, 400, 800] },
+    "SulfurousAsh": { "say": "sulfurous ash", "name": "sulfurous ash", "price": 3,   "amounts": [80, 160, 400, 800] }
+  },
+  // a trade whose good is "reagent" asks for one of these, picked at random
+  "reagents": ["BlackPearl", "Bloodmoss", "Garlic", "Ginseng", "MandrakeRoot", "Nightshade", "SpidersSilk", "SulfurousAsh"],
+  // the trade word is the townsperson's title; a guildmaster or guildmistress asks as the trade does
+  "trades": {
+    "blacksmith":  { "good": "IronIngot",   "rewards": "smith" },
+    "weaponsmith": { "good": "IronIngot",   "rewards": "smith" },
+    "armorer":     { "good": "IronIngot",   "rewards": "smith" },
+    "tinker":      { "good": "IronIngot",   "rewards": "smith" },
+    "carpenter":   { "good": "Board",       "rewards": "wood" },
+    "bowyer":      { "good": "Board",       "rewards": "bow" },
+    "tailor":      { "good": "BoltOfCloth", "rewards": "cloth" },
+    "weaver":      { "good": "BoltOfCloth", "rewards": "cloth" },
+    "tanner":      { "good": "Leather",     "rewards": "leather" },
+    "cobbler":     { "good": "Leather",     "rewards": "leather" },
+    "alchemist":   { "good": "Bottle",      "rewards": "alchemy" },
+    "scribe":      { "good": "BlankScroll", "rewards": "scribe" },
+    "mage":        { "good": "reagent",     "rewards": "mage" },
+    "herbalist":   { "good": "reagent",     "rewards": "mage" }
+  },
+  // bonus: the small extra, one at random. gift: the supplier's gift for every fifth order, chosen by the player.
+  // prize: runic_hammer, runic_sewing_kit or power_scroll.
+  // A gift is something no vendor sells and that trade would want; nothing a vendor sells for a few coins is on any
+  // list (the owner, 2026-11-30). The plainer things that used to be gifts are now among the small extras.
+  "rewards": {
+    "smith":   { "bonus": ["sturdy_pickaxe", "sturdy_shovel", "prospectors_tool", "mining_gloves", "powder_of_temperament"],
+                 "gift": ["ancient_smithy_hammer", "colored_anvil", "gargoyles_pickaxe"], "prize": "runic_hammer" },
+    "wood":    { "bonus": ["potted_plant", "potted_tree", "candelabra", "water_barrel", "training_dummy", "archery_butte"],
+                 "gift": ["apron_carpentry", "furniture_dye_tub", "scarecrow"], "prize": "power_scroll" },
+    "bow":     { "bonus": ["potted_plant", "potted_tree", "candelabra", "water_barrel", "training_dummy", "archery_butte"],
+                 "gift": ["apron_fletching", "furniture_dye_tub", "scarecrow"], "prize": "power_scroll" },
+    "cloth":   { "bonus": ["wall_banner", "powder_of_temperament", "potted_plant"],
+                 "gift": ["clothing_bless_deed", "flower_tapestry", "special_dye_tub", "apron_tailoring"], "prize": "runic_sewing_kit" },
+    "leather": { "bonus": ["stretched_hide", "powder_of_temperament"],
+                 "gift": ["brown_bear_rug", "polar_bear_rug", "leather_dye_tub", "apron_tailoring"], "prize": "runic_sewing_kit" },
+    "alchemy": { "bonus": ["greater_heal_potions", "greater_cure_potions", "greater_strength_potions", "greater_agility_potions", "total_refresh_potions", "heating_stand", "potion_keg", "full_vials_rack", "bag_of_reagents"],
+                 "gift": ["keg_greater_heal", "keg_greater_cure", "keg_total_refresh"], "prize": "power_scroll" },
+    "scribe":  { "bonus": ["recall_scrolls", "mark_scrolls", "gate_scrolls", "runebook", "globe", "hourglass", "scales"],
+                 "gift": ["full_spellbook", "apron_inscription", "runebook_dye_tub"], "prize": "power_scroll" },
+    "mage":    { "bonus": ["arcane_gem", "brazier", "recall_scrolls", "mark_scrolls", "gate_scrolls", "spellbook", "bag_of_reagents"],
+                 "gift": ["mages_hat", "full_spellbook", "reagent_deeds"], "prize": "power_scroll" }
+  }
+}

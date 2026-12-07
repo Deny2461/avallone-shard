@@ -485,7 +485,8 @@ public abstract partial class BaseAI
 
         DebugSay("I have been released to the wild.");
 
-        if (!string.IsNullOrEmpty(Mobile.Name))
+        // Avallone (the owner, 2026-11-25): a released pet keeps its given name when avallone.keepPetNameOnRelease is on.
+        if (!Server.Avallone.AvalloneRules.KeepPetNameOnRelease && !string.IsNullOrEmpty(Mobile.Name))
         {
             Mobile.Name = null;
         }

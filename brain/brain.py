@@ -96,6 +96,9 @@ DEFAULTS = {
     "rumour_own_boost": 2.0,      # the listener's own story is this many times as likely to be drawn
     "rumour_heard_damp": 0.25,    # a story the listener heard in the shard's "heard" window is this much as likely
     "rumour_max_follow": 4,       # "tell me more" replies that keep the gossip thread before the NPC winds down
+    # Errands (decision 11): a townsperson asks a favour only of someone they have talked to on this many different
+    # days. 2 = the rule as approved. Lower it ONLY on a test rig, where a fresh character must get offers at once.
+    "errand_min_visit_days": 2,
     "rumour_action_share": 0.5,   # share of gossip/small-talk replies asked to open with a [bracketed action]
     # Phase 5c named NPCs (levers): visit notes recalled, their budget, familiarity day thresholds, summary call caps.
     "named_summaries": 3,
@@ -539,6 +542,7 @@ RUMOUR_WORDS = _load_words(CFG["rumour_words"])
 rumour_speech.OWN_BOOST = float(CFG["rumour_own_boost"])
 rumour_speech.HEARD_DAMP = float(CFG["rumour_heard_damp"])
 rumour_speech.MAX_FOLLOW = int(CFG["rumour_max_follow"])
+errands.MIN_VISIT_DAYS = max(0, int(CFG["errand_min_visit_days"]))
 rumour_speech.PAIR_SHARE = float(CFG["rumour_pair_share"])
 rumour_speech.FREE_NAMES = bool(CFG["rumour_free_names"])
 smalltalk.ACTION_SHARE = float(CFG["rumour_action_share"])
@@ -894,6 +898,12 @@ def errand_ask(req, ereq, npc, dial):
         return None
     w = errand_world(req, ereq.get("stamp"))
     seed = str(ereq.get("ticket") or "")
+    if "goods" in ereq:
+        # Build 2: the shard has already decided this ask is a goods order and for which good; fixed code here writes
+        # the sentences, after the same "knows the traveller a little" test as any ask. Nothing is picked.
+        proof = errands.prove(w, {"step": "ask", "kind": "goods", "sender": str(npc).lower(),
+                                  "goods": ereq.get("goods"), "seed": seed}, errand_final_check) if seed else None
+        return None if proof is None else dict(proof, echo=errand_echo(ereq))
     blocked = [str(x) for x in (ereq.get("intro_blocked") or []) if isinstance(x, str)][:500]
     pick = errands.pick(w, str(npc).lower(), seed, intro_offered=ereq.get("intro_offered") is not False,
                         intro_blocked=blocked) if seed else None

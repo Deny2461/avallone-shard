@@ -35,6 +35,7 @@ public partial class Mirabel : InnKeeper, Server.Avallone.Named.INamedNpc
 
     private readonly Dictionary<Mobile, List<AiLine>> _history = new();
     private readonly Dictionary<Mobile, string> _followRumour = new(); // Phase 5b: the rumour just told (id only)
+    private readonly Dictionary<Mobile, (string About, DateTime At)> _teased = new(); // her last reply was a greeting tease
     private readonly Dictionary<Mobile, DateTime> _nextHeard = new();
     private readonly Dictionary<Mobile, DateTime> _nextFallback = new();
 
@@ -183,6 +184,9 @@ public partial class Mirabel : InnKeeper, Server.Avallone.Named.INamedNpc
             follow = null;
         }
 
+        var teased = _teased.TryGetValue(from, out var hint) &&
+                     Core.Now - hint.At <= Server.Avallone.Rumours.RumourSpeech.TeaseWindow ? hint.About : null;
+
         var openingRevision = Server.Avallone.AI.Exchange.RevisionOf(from);   // Codex A2-R1: see TownsfolkTalk
         var fix = Server.Avallone.Rumours.Corrections.Take(this, from, openingRevision); // rumour step, Part A
 
@@ -191,7 +195,7 @@ public partial class Mirabel : InnKeeper, Server.Avallone.Named.INamedNpc
             PersonaKey = PersonaKey,
             History = Server.Avallone.Rumours.RumourSpeech.History(history),
             // Phase 5b: Mirabel keeps the Blue Boar in Britain - she hears Britain's gossip wherever she stands.
-            Rumours = Server.Avallone.Rumours.RumourSpeech.Ask(this, from, text, history.Count == 0, follow, "Britain"),
+            Rumours = Server.Avallone.Rumours.RumourSpeech.Ask(this, from, text, history.Count == 0, follow, "Britain", teased),
             Named = Server.Avallone.Named.NamedNpcs.Ask(this, from), // Phase 5c: her memories of this visitor
             Standing = Relations.Standing(this, from, "Britain"), // 5c-2 2b: same town as her gossip
             Party = Server.Avallone.AI.TravelParty.For(this, from), // Stage A1: companions + pets she can see
@@ -240,6 +244,14 @@ public partial class Mirabel : InnKeeper, Server.Avallone.Named.INamedNpc
             Server.Avallone.Named.NamedNpcs.OnDelivered(this, from, reply.MemoryCards); // 5c-2 2a: which cards were offered
             Server.Avallone.AI.Relations.Conduct(this, from, reply); // 2b: warmth -20 for a slur, once a day
             _followRumour[from] = Server.Avallone.Rumours.RumourSpeech.FollowId(reply);
+            if (Server.Avallone.Rumours.RumourSpeech.TeaseOf(reply) is { } hinted)
+            {
+                _teased[from] = (hinted, Core.Now);
+            }
+            else
+            {
+                _teased.Remove(from);
+            }
             Server.Avallone.Rumours.Corrections.AfterReply(this, from, reply, openingRevision); // Part A: a ticket, or none
             return;
         }
@@ -287,6 +299,7 @@ public partial class Mirabel : InnKeeper, Server.Avallone.Named.INamedNpc
         foreach (var m in gone)
         {
             _followRumour.Remove(m);
+            _teased.Remove(m);
             _history.Remove(m);
             _nextHeard.Remove(m);
             _nextFallback.Remove(m);

@@ -67,7 +67,7 @@ namespace Server.Items
             dullCopper.WeaponLowerRequirements = 50;
             dullCopper.RunicMinAttributes = 1;
             dullCopper.RunicMaxAttributes = 2;
-            if (Core.ML)
+            if (Core.ML || Server.Avallone.AvalloneRules.StrongRunics) // Avallone: avallone.strongRunics
             {
                 dullCopper.RunicMinIntensity = 40;
                 dullCopper.RunicMaxIntensity = 100;
@@ -88,7 +88,7 @@ namespace Server.Items
             shadowIron.WeaponDurability = 50;
             shadowIron.RunicMinAttributes = 2;
             shadowIron.RunicMaxAttributes = 2;
-            if (Core.ML)
+            if (Core.ML || Server.Avallone.AvalloneRules.StrongRunics) // Avallone: avallone.strongRunics
             {
                 shadowIron.RunicMinIntensity = 45;
                 shadowIron.RunicMaxIntensity = 100;
@@ -109,7 +109,7 @@ namespace Server.Items
             copper.WeaponEnergyDamage = 20;
             copper.RunicMinAttributes = 2;
             copper.RunicMaxAttributes = 3;
-            if (Core.ML)
+            if (Core.ML || Server.Avallone.AvalloneRules.StrongRunics) // Avallone: avallone.strongRunics
             {
                 copper.RunicMinIntensity = 50;
                 copper.RunicMaxIntensity = 100;
@@ -129,7 +129,7 @@ namespace Server.Items
             bronze.WeaponFireDamage = 40;
             bronze.RunicMinAttributes = 3;
             bronze.RunicMaxAttributes = 3;
-            if (Core.ML)
+            if (Core.ML || Server.Avallone.AvalloneRules.StrongRunics) // Avallone: avallone.strongRunics
             {
                 bronze.RunicMinIntensity = 55;
                 bronze.RunicMaxIntensity = 100;
@@ -152,7 +152,7 @@ namespace Server.Items
             golden.WeaponLowerRequirements = 50;
             golden.RunicMinAttributes = 3;
             golden.RunicMaxAttributes = 4;
-            if (Core.ML)
+            if (Core.ML || Server.Avallone.AvalloneRules.StrongRunics) // Avallone: avallone.strongRunics
             {
                 golden.RunicMinIntensity = 60;
                 golden.RunicMaxIntensity = 100;
@@ -174,7 +174,7 @@ namespace Server.Items
             agapite.WeaponEnergyDamage = 20;
             agapite.RunicMinAttributes = 4;
             agapite.RunicMaxAttributes = 4;
-            if (Core.ML)
+            if (Core.ML || Server.Avallone.AvalloneRules.StrongRunics) // Avallone: avallone.strongRunics
             {
                 agapite.RunicMinIntensity = 65;
                 agapite.RunicMaxIntensity = 100;
@@ -196,7 +196,7 @@ namespace Server.Items
             verite.WeaponEnergyDamage = 20;
             verite.RunicMinAttributes = 4;
             verite.RunicMaxAttributes = 5;
-            if (Core.ML)
+            if (Core.ML || Server.Avallone.AvalloneRules.StrongRunics) // Avallone: avallone.strongRunics
             {
                 verite.RunicMinIntensity = 70;
                 verite.RunicMaxIntensity = 100;
@@ -220,7 +220,7 @@ namespace Server.Items
             valorite.WeaponEnergyDamage = 20;
             valorite.RunicMinAttributes = 5;
             valorite.RunicMaxAttributes = 5;
-            if (Core.ML)
+            if (Core.ML || Server.Avallone.AvalloneRules.StrongRunics) // Avallone: avallone.strongRunics
             {
                 valorite.RunicMinIntensity = 85;
                 valorite.RunicMaxIntensity = 100;
@@ -237,7 +237,7 @@ namespace Server.Items
             spined.ArmorLuck = 40;
             spined.RunicMinAttributes = 1;
             spined.RunicMaxAttributes = 3;
-            if (Core.ML)
+            if (Core.ML || Server.Avallone.AvalloneRules.StrongRunics) // Avallone: avallone.strongRunics
             {
                 spined.RunicMinIntensity = 40;
                 spined.RunicMaxIntensity = 100;
@@ -257,7 +257,7 @@ namespace Server.Items
             horned.ArmorEnergyResist = 2;
             horned.RunicMinAttributes = 3;
             horned.RunicMaxAttributes = 4;
-            if (Core.ML)
+            if (Core.ML || Server.Avallone.AvalloneRules.StrongRunics) // Avallone: avallone.strongRunics
             {
                 horned.RunicMinIntensity = 45;
                 horned.RunicMaxIntensity = 100;
@@ -277,7 +277,7 @@ namespace Server.Items
             barbed.ArmorEnergyResist = 4;
             barbed.RunicMinAttributes = 4;
             barbed.RunicMaxAttributes = 5;
-            if (Core.ML)
+            if (Core.ML || Server.Avallone.AvalloneRules.StrongRunics) // Avallone: avallone.strongRunics
             {
                 barbed.RunicMinIntensity = 50;
                 barbed.RunicMaxIntensity = 100;

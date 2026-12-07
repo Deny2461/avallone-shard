@@ -110,11 +110,103 @@
   "as_heard": [
     {"key": "as_heard.1", "text": "I have said my piece. Carry it as you heard it."}
   ],
+  "opening_approved": "the owner, chat, 2026-11-26 - the four opening lines, as drafted from his own wording of 2026-11-25",
+  "opening": [
+    {"key": "opening.word.1", "text": "Say, would you have time to carry a message for me?"},
+    {"key": "opening.ask_after.1", "text": "Say, would you have time for a small errand?"},
+    {"key": "opening.introduce.1", "text": "Say, there is someone you ought to meet. Shall I tell you of them?"},
+    {"key": "opening.goods.1", "text": "Say, would you have time for a job? I am short of stock."}
+  ],
+  "remarks_approved": "the owner, chat, 2026-11-24 - Projects/Avallone-Goods-Errand-Design.md section 8: the hint and the known-supplier greeting",
+  "remarks": [
+    {"key": "remark.hint.1", "text": "They say a tradesman remembers who kept his shelves full."},
+    {"key": "remark.greeting.1", "text": "You have brought me goods before, and I have not forgotten it."}
+  ],
   "thanks": [
     {"key": "thanks.1", "text": "You made the journey, then. Thank you — it means a great deal to me that you went."},
     {"key": "thanks.2", "text": "Back already? You have my thanks for going. It was kindly done."},
     {"key": "thanks.3", "text": "So you went all that way for me. I will not forget it."}
   ],
+  "goods": {
+    "goods_version": 1,
+    "approved": "the owner, chat, 2026-11-24 - Projects/Avallone-Goods-Errand-Design.md section 8",
+    "ask": [
+      {
+        "key": "goods.ask.1",
+        "text": "My stock of {good} is near gone, and the carters are slow. Could you bring me a deed for a load? I would see you well thanked."
+      },
+      {
+        "key": "goods.ask.2",
+        "text": "I am short of {good}, and the work will not wait. A deed for a fair load would set me right. Will you see to it?"
+      },
+      {
+        "key": "goods.ask.3",
+        "text": "You look like one who gets about. I need {good}, more than I can find here. Would you fetch me a deed's worth?"
+      }
+    ],
+    "yes": [
+      {
+        "key": "goods.yes.1",
+        "text": "Good. One deed, the full count, no more and no less."
+      }
+    ],
+    "wait": [
+      {
+        "key": "goods.wait.1",
+        "text": "I am still waiting on the {good}. One deed, the full count, when you have it."
+      }
+    ],
+    "wrong": [
+      {
+        "key": "goods.wrong.1",
+        "text": "That is not what I asked for, friend. The full count of {good}, in one deed."
+      }
+    ],
+    "thanks": [
+      {
+        "key": "goods.thanks.1",
+        "text": "There it is, the full count. You have saved me a lean month. My thanks."
+      },
+      {
+        "key": "goods.thanks.2",
+        "text": "Every one of them, and sooner than I hoped. I will not forget who kept my shelves full."
+      },
+      {
+        "key": "goods.thanks.3",
+        "text": "Good. Good. Now the work can go on. You have my thanks."
+      }
+    ],
+    "bonus": [
+      {
+        "key": "goods.bonus.1",
+        "text": "And take this besides. It has sat on my shelf long enough."
+      }
+    ],
+    "prize": [
+      {
+        "key": "goods.prize.1",
+        "text": "Wait. This I have kept for one who earned it. Use it well."
+      }
+    ],
+    "fifth": [
+      {
+        "key": "goods.fifth.1",
+        "text": "You have kept me supplied when others did not. Choose something from my own stores."
+      }
+    ],
+    "hint": [
+      {
+        "key": "goods.hint.1",
+        "text": "They say a tradesman remembers who kept his shelves full."
+      }
+    ],
+    "greet": [
+      {
+        "key": "goods.greet.1",
+        "text": "You have brought me goods before, and I have not forgotten it."
+      }
+    ]
+  },
   "system": {
     "taken": "You have agreed to carry word for {S}. Say [Errands to see what you are carrying.",
     "paid": "The errand for {S} is done. You receive {n} gold.",
@@ -129,6 +221,6 @@
     "more_than_one": "You carry more than one errand that concerns {S}. Say [Errands to see them.",
     "said": "{S} said: \"{line}\"",
     "not_recalled": "The exact words cannot be recalled just now.",
-    "help": "Say [Errands, [Errands show <number>, [Errands drop <number> or [Errands collect."
+    "help": "Say [Errands, [Errands show <number>, [Errands drop <number>, [Errands collect, [Errands gift <number> or [Errands check."
   }
 }

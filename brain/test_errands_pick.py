@@ -260,6 +260,21 @@ class Proof(Base):
 
 
 class Readiness(Base):
+    def test_the_two_day_rule_is_a_brain_setting_that_stays_two_unless_a_test_rig_lowers_it(self):
+        import brain
+        self.assertEqual(brain.DEFAULTS["errand_min_visit_days"], 2)
+        self.assertEqual(errands.MIN_VISIT_DAYS, 2)
+        src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "brain.py"), encoding="utf-8").read()
+        self.assertIn('errands.MIN_VISIT_DAYS = max(0, int(CFG["errand_min_visit_days"]))', src)
+        dial = {"familiarity": 0, "warmth": 5.0, "trust": 0.0}
+        self.assertFalse(errands.may_ask(dial))
+        old = errands.MIN_VISIT_DAYS
+        try:
+            errands.MIN_VISIT_DAYS = 0
+            self.assertTrue(errands.may_ask(dial))
+        finally:
+            errands.MIN_VISIT_DAYS = old
+
     def test_may_ask_needs_two_days_and_regard_not_cold(self):
         ok = {"familiarity": 2, "warmth": 0.0, "trust": 0.0}
         self.assertTrue(errands.may_ask(ok))

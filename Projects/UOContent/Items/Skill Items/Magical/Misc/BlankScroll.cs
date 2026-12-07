@@ -15,5 +15,5 @@ public partial class BlankScroll : Item, ICommodity
     public override double DefaultWeight => 1.0;
 
     int ICommodity.DescriptionNumber => LabelNumber;
-    bool ICommodity.IsDeedable => Core.ML;
+    bool ICommodity.IsDeedable => Core.ML || Server.Avallone.AvalloneRules.DeedBottlesAndScrolls; // Avallone: avallone.deedBottlesAndScrolls
 }

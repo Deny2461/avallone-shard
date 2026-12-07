@@ -2576,6 +2576,14 @@ namespace Server.Mobiles
                 return true;
             }
 
+            // Avallone errands build 2: a commodity deed handed to the townsperson who ordered the goods. It comes
+            // before the gift hook (a commodity deed is blessed, and gifts decline blessed things). Null = this is not
+            // a goods hand-in, and the drop goes on as it always did.
+            if (Server.Avallone.Errands.Errands.GoodsDrop(this, from, dropped) is { } taken)
+            {
+                return taken;
+            }
+
             // Happens for all questers, even those with nothing to offer right now.
             if (MLQuestSystem.Enabled && CanGiveMLQuest && from is PlayerMobile mobile)
             {

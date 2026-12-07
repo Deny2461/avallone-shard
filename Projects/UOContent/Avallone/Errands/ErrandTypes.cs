@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -25,7 +26,33 @@ public enum PayState : byte
     None = 0,
     Owed = 1,
     Paid = 2,
-    Review = 3
+    Review = 3,
+    // Build 2 (goods; Codex "Goods 2" G2-01): written down but NOT collectible. A goods order's claims are held from the
+    // moment they are written until the shard has seen that the deed and the goods in it are gone.
+    Held = 4
+}
+
+// Build 2: where the taking of a goods order's deed stands.
+public enum TakeState : byte
+{
+    None = 0,        // not a goods order, or not handed in yet
+    Confirmed = 1,   // the deed and its goods were seen deleted: the claims may be paid
+    Unconfirmed = 2, // the delete was refused, threw or half-finished: staff decide; nothing is paid or put back by code
+    Closed = 3       // staff ruled the goods were not taken: the claims are closed
+}
+
+// Build 2: one item an order (or a supplier's gift) owes, settled in full when it is written - which reward, how many,
+// and for a top prize its grade and uses or its skill and level - so nothing is ever rolled or worked out again.
+public sealed class ErrandClaim
+{
+    public int Id;
+    public string Part;    // bonus, prize, gift
+    public string Recipe;  // a named recipe in GoodsCatalog
+    public int Amount;
+    public int Arg1, Arg2;
+    public string Label;   // as shown to the player; display only
+    public PayState State;
+    public string Evidence;
 }
 
 // One accepted errand, owned by the shard and saved with the world (3.1). The destination, the route and the pay band
@@ -74,11 +101,48 @@ public sealed class ErrandRow
     public string AskHash;      // SHA-256, lower-case hex, of the UTF-8 bytes of the ask sentence exactly as it was said
     public string DeliveryHash; // a round trip: the same, of the relative's sentence at the outward delivery
 
+    // Build 2, a goods order (Kind "goods"): all of it fixed at acceptance and never worked out again. Null or zero on
+    // every other row and on rows saved before build 2.
+    public string Good;       // the good's key in GoodsCatalog (the game's class name)
+    public string GoodSay;    // as a townsperson says it
+    public string GoodName;   // as the order's messages name it
+    public int Amount;        // the deed must hold exactly this many
+    public int Bracket;       // the character's skill bracket when the offer was made
+    public string Trade;      // the townsperson's trade word when the order was made
+    public string Rewards;    // the reward list of that trade
+    // the hand-in's sentences, fetched and checked at acceptance and kept WHOLE, so the hand-in asks the brain nothing
+    public string WaitLine, WrongLine, ThanksLine, BonusLine, PrizeLine, FifthLine;
+    public TakeState Take;
+    public uint DeedSerial, GoodSerial; // the deed handed in and the goods inside it, for staff
+    public List<ErrandClaim> Items;     // null = none
+
     // not saved: why the last step for this row was refused ("cannot be delivered just now")
     public string Waiting;
 
     public bool Open => State is ErrandState.Accepted or ErrandState.Delivered;
-    public bool Unsettled => Coin is PayState.Owed or PayState.Review || Karma is PayState.Review;
+
+    // A row is kept, and saved, for as long as anything on it is owed, held or under review.
+    public bool Unsettled => Coin is PayState.Owed or PayState.Review or PayState.Held || Karma is PayState.Review ||
+                             Take == TakeState.Unconfirmed || HasOpenItem;
+
+    public bool HasOpenItem
+    {
+        get
+        {
+            if (Items != null)
+            {
+                foreach (var c in Items)
+                {
+                    if (c.State is PayState.Owed or PayState.Review or PayState.Held)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+    }
 }
 
 public sealed record ErrandAnswerFix(string Key, string Hash, string Digest);
@@ -91,6 +155,8 @@ public sealed class ErrandProof
     public string Step, Kind, Route, Sender, Receiver, About, LineKey, LineHash, Digest, DataGen, Band;
     public string ReceiverMap, ReceiverTown, SenderMap, SenderTown;
     public string AskLine, YesLine, NoLine, Line;
+    // build 2, a goods order: the good as the shard named it, and the hand-in's sentences
+    public string Good, WaitLine, WrongLine, ThanksLine, BonusLine, PrizeLine, FifthLine;
     public int ListsVersion;
     public ErrandAnswerFix Answer;
     public bool AnswerChanged;
@@ -114,7 +180,10 @@ public sealed class ErrandProof
             ReceiverMap = S(o, "receiver_map"), ReceiverTown = S(o, "receiver_town"), SenderMap = S(o, "sender_map"),
             SenderTown = S(o, "sender_town"), AskLine = S(o, "ask_line", 400), YesLine = S(o, "yes_line", 400),
             NoLine = S(o, "no_line", 400), Line = S(o, "line", 400), ListsVersion = I(o, "lists_version") ?? 0,
-            AnswerChanged = o.TryGetProperty("answer_changed", out var ac) && ac.ValueKind == JsonValueKind.True
+            AnswerChanged = o.TryGetProperty("answer_changed", out var ac) && ac.ValueKind == JsonValueKind.True,
+            Good = S(o, "good"), WaitLine = S(o, "wait_line", 400), WrongLine = S(o, "wrong_line", 400),
+            ThanksLine = S(o, "thanks_line", 400), BonusLine = S(o, "bonus_line", 400),
+            PrizeLine = S(o, "prize_line", 400), FifthLine = S(o, "fifth_line", 400)
         };
 
         if (o.TryGetProperty("answer", out var a) && a.ValueKind == JsonValueKind.Object && S(a, "key") is { } k &&
@@ -149,7 +218,12 @@ public sealed class ErrandProof
 }
 
 // The readiness reply (3.9): values the brain already holds in memory. Null = no usable answer.
-public sealed record ErrandReady(long Probe, int Gen, bool Capable, string Boot, string DataGen, bool StampOk);
+public sealed record ErrandReady(long Probe, int Gen, bool Capable, string Boot, string DataGen, bool StampOk)
+{
+    // Build 2: the brain says it knows goods orders (their sentences and their completion record). An older brain
+    // does not say so, and no goods order is then offered, accepted or taken.
+    public bool Goods { get; init; }
+}
 
 // What the errand module needs of the brain. Tests put their own in Errands.Brain.
 public interface IErrandBrain
@@ -191,7 +265,11 @@ public sealed class HttpErrandBrain : IErrandBrain
                 r.TryGetProperty("boot", out var b) && b.ValueKind == JsonValueKind.String ? b.GetString() : null,
                 r.TryGetProperty("data_gen", out var d) && d.ValueKind == JsonValueKind.String ? d.GetString() : null,
                 r.TryGetProperty("stamp_ok", out var s) && s.ValueKind == JsonValueKind.True
-            );
+            )
+            {
+                Goods = r.TryGetProperty("goods", out var gd) && gd.ValueKind == JsonValueKind.Number &&
+                        gd.TryGetInt32(out var gdn) && gdn == 1
+            };
         }
         catch (Exception)
         {
