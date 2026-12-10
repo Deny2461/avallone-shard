@@ -4,8 +4,8 @@ using Server.Items;
 
 namespace Server.Avallone.Errands;
 
-// A supplier's gift for the crafting trades (the owner, chat, 2026-11-30
-// ): a blessed apron that adds to one craft skill while it is worn.
+// A supplier's gift for the crafting trades, a reward meant to be worth the effort (the owner, 2026-11-30):
+// a blessed apron that adds to one craft skill while it is worn.
 //
 // The bonus is the apron's own skill mod and does NOT obey the skill's cap, exactly as the gloves of mining do
 // (GlovesOfMining.cs). The stock "skill bonus" property on clothing does obey the cap (AOS.cs, AosSkillBonuses.AddTo

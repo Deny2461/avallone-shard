@@ -123,7 +123,9 @@ public static class Insurance
             return false;
         }
 
-        if (item is Container && item is not BaseQuiver || item is BagOfSending or KeyRing or PotionKeg or Sigil)
+        // Avallone: a locked errand box is a container, and may be insured all the same (it cannot be opened).
+        if (item is Container && item is not BaseQuiver && item is not Server.Avallone.Errands.ErrandBox ||
+            item is BagOfSending or KeyRing or PotionKeg or Sigil)
         {
             return false;
         }

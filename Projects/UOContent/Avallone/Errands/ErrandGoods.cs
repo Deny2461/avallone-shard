@@ -906,7 +906,14 @@ public partial class Errands
             {
                 // The GOODS are gone from the world (whatever became of the paper deed): the order counts exactly as a
                 // hand-in seen taken does - claims released for the player to collect, and the supplier's credit given.
-                earned = ConfirmTake(row) != null ? " A supplier's gift was earned; the player chooses it with [Errands gift." : "";
+                if (row.Kind == "box")
+                {
+                    BoxConfirm(row); // build 3: the box is gone; its coin may be collected. No supplier's credit.
+                }
+                else
+                {
+                    earned = ConfirmTake(row) != null ? " A supplier's gift was earned; the player chooses it with [Errands gift." : "";
+                }
             }
             else
             {
@@ -914,6 +921,7 @@ public partial class Errands
                 // closed. Nothing is given, nothing re-made, and the order earns no supplier's credit.
                 row.Take = TakeState.Closed;
                 row.Coin = PayState.None;
+                BoxEnded(row); // build 3: a box errand closed this way takes its box with it - it would be a dead item
                 foreach (var c in row.Items ?? [])
                 {
                     c.State = c.State == PayState.Held ? PayState.None : c.State;

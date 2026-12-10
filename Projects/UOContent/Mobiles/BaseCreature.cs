@@ -2584,6 +2584,12 @@ namespace Server.Mobiles
                 return taken;
             }
 
+            // Avallone errands build 3: a locked box handed to the townsperson it is for. Null = not an errand box.
+            if (Server.Avallone.Errands.Errands.BoxDrop(this, from, dropped) is { } boxTaken)
+            {
+                return boxTaken;
+            }
+
             // Happens for all questers, even those with nothing to offer right now.
             if (MLQuestSystem.Enabled && CanGiveMLQuest && from is PlayerMobile mobile)
             {

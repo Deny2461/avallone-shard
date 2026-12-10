@@ -139,8 +139,8 @@ public static class GoodsCatalog
         One("magic_wizards_hat", "a magic wizard's hat", () => new MagicWizardsHat());
         One("spellbook", "a spellbook", () => new Spellbook());
 
-        // Supplier's gifts worth five orders (the owner, chat, 2026-11-30
-        // ). Nothing here is sold by a vendor. The older, plainer gifts above stay as recipes: the lists in
+        // Supplier's gifts worth five orders: rewards meant to be worth the effort (the owner, 2026-11-30).
+        // Nothing here is sold by a vendor. The older, plainer gifts above stay as recipes: the lists in
         // goods.json now use them as the small bonus, and a gift already waiting in a save still names them.
         One("mages_hat", "a mage's hat with four magic properties", MagesHat);
         One("full_spellbook", "a full spellbook (all 64 spells)", () => new Spellbook(ulong.MaxValue));

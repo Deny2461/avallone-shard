@@ -42,7 +42,8 @@ def readiness(tables, lists, held_hash, stamp):
     """3.9: the readiness reply - values already held in memory; no model, no Ollama, no table read."""
     return {"errands": 1, "boot": BOOT_ID, "data_gen": data_generation(tables, lists),
             "stamp_ok": bool(stamp) and stamp == held_hash,
-            "goods": 1 if isinstance(lists.get("goods"), dict) else 0}     # build 2: this brain knows goods orders
+            "goods": 1 if isinstance(lists.get("goods"), dict) else 0,     # build 2: this brain knows goods orders
+            "box": 1 if isinstance(lists.get("box"), dict) else 0}         # build 3: and locked box errands
 
 
 def may_ask(dial):
@@ -159,6 +160,20 @@ def route_facts(w, kind, route, sender, receiver, about_id=None):
 
 # ---- the picker (3.3 step 2) ------------------------------------------------------------------------------
 
+# Towns the carrier of an errand may be unable to enter at all. Wind's entrance refuses anyone with less than 71.5
+# Magery (Data/Decoration/Britannia/wind.cfg), and nothing here knows the carrier's skills (the owner's play test,
+# 2026-12-08: a box for an innkeeper in Wind, and no way in; the same day: the rule goes for every carried errand).
+CLOSED_TOWNS = frozenset({"Wind"})
+
+
+def _closed_to(w, sender, receiver):
+    """True when this errand would send its carrier INTO a closed town from outside it. An errand between two people
+    of the same closed town is not: whoever is asked there has already got in."""
+    s = w.at(sender) if isinstance(sender, str) else None
+    r = w.at(receiver) if isinstance(receiver, str) else None
+    return s is not None and r is not None and r[1] in CLOSED_TOWNS and (s[0], s[1]) != (r[0], r[1])
+
+
 def candidates(w, sender, intro_offered=False, intro_blocked=()):
     """Every (kind, route, receiver, about id) this sender could ask for right now, in a stable order."""
     out = []
@@ -180,7 +195,7 @@ def candidates(w, sender, intro_offered=False, intro_blocked=()):
     row = errands_people.contact_of(w.ledger, sender) if errands_people.usable(w.tables, "contact") else None
     if row and not intro_offered and row["contact"] not in set(intro_blocked) and _contact(w, sender, row["contact"]):
         out.append(("introduce", "contact", row["contact"], None))
-    return out
+    return [c for c in out if not _closed_to(w, sender, c[2])]         # nobody is asked to go where they may not get in
 
 
 def pick(w, sender, seed, intro_offered=False, intro_blocked=()):
@@ -266,9 +281,70 @@ def _prove_goods(w, req, ok):
     return out
 
 
+def box_candidates(w, sender):
+    """Build 3: every (route, receiver, about id) a locked box could go to from this sender right now - the people a
+    message could be carried to in ANOTHER town (a cousin there, or the stand-in for a relative who lives there)."""
+    out = []
+    for kind, route, receiver, about_id in candidates(w, sender):
+        if (kind == "word" and route in errands_text.BOX_ROUTES and not _closed_to(w, sender, receiver)
+                and (route, receiver, about_id) not in out):
+            out.append((route, receiver, about_id))
+    return out
+
+
+def _prove_box(w, req, ok):
+    """Build 3 (design: Projects/Avallone-Locked-Box-Design.md 3.1, 3.3): the receiver and the sentences of a locked box
+    errand, for the ask and again for the yes. At the ask the receiver is PICKED here, by the seed, unless the request
+    names one; at the yes the request names it and the route's rules are run again. The shard decides the coin, makes
+    the box and takes it back with no call here: it keeps the wait and thanks sentences on its row."""
+    step, sender, seed = req.get("step"), req.get("sender"), req.get("seed")
+    b = w.lists.get("box")
+    if (step not in ("ask", "accept") or w.held is None or not isinstance(b, dict) or not seed
+            or not isinstance(sender, str)):
+        return None
+    route, receiver, about_id = req.get("route"), req.get("receiver"), req.get("about")
+    if step == "ask" and receiver is None:
+        chosen = _pick(box_candidates(w, sender), "box", seed)
+        if chosen is None:
+            return None                                   # nobody in another town to send a box to: no ask
+        route, receiver, about_id = chosen
+    if route not in errands_text.BOX_ROUTES or not isinstance(receiver, str):
+        return None
+    facts = route_facts(w, "word", route, sender, receiver, about_id)     # the same rules a carried message obeys
+    s, r = w.at(sender), w.at(receiver)
+    if (facts is None or s is None or r is None or (s[0], s[1]) == (r[0], r[1]) or facts["band"] not in ("near", "far")
+            or _closed_to(w, sender, receiver)):
+        return None                                       # a box always goes to another town, and one that can be entered
+    version = b["box_version"]
+    out = {"step": step, "kind": "box", "route": route, "sender": sender, "receiver": receiver, "about": about_id,
+           "line_key": None, "line_hash": None, "lists_version": w.lists["lists_version"],
+           "digest": errands_text.box_digest(route=route, sender=(sender, s[2]["name"]),
+                                             receiver=(receiver, r[2]["name"]), about=facts["about"],
+                                             edge=facts["edge"], box_version=version),
+           "data_gen": data_generation(w.tables, w.lists), "band": facts["band"],
+           "receiver_map": r[0], "receiver_town": r[1], "sender_map": s[0], "sender_town": s[1]}
+    vals = {"S": s[2]["name"], "R": r[2]["name"], "town": r[1], "a_trade": errands_text.a_trade(r[2]["role"])}
+
+    def say(name, rows=None):
+        text = errands_text.fill(_pick(rows or b[name], "box." + name, seed)["text"], vals, w.lists["speech_max"])
+        if not ok(text):
+            raise errands_text.Refused("final check")
+        return text
+
+    if step == "ask":
+        out["ask_line"] = say("ask")
+        out["no_line"] = say("no", w.lists["no"])
+    out["yes_line"] = say("yes")
+    out["wait_line"] = say("wait")
+    out["thanks_line"] = say("thanks")
+    return out
+
+
 def _prove(w, req, ok):
     if req.get("kind") == "goods":
         return _prove_goods(w, req, ok)
+    if req.get("kind") == "box":
+        return _prove_box(w, req, ok)
     step, kind, route = req.get("step"), req.get("kind"), req.get("route")
     sender, receiver, about_id = req.get("sender"), req.get("receiver"), req.get("about")
     seed, line_key = req.get("seed"), req.get("line_key")
@@ -277,6 +353,8 @@ def _prove(w, req, ok):
     facts = route_facts(w, kind, route, sender, receiver, about_id)
     if facts is None:
         return None
+    if step in ("ask", "accept") and _closed_to(w, sender, receiver):
+        return None                                       # not asked and not agreed; one already carried can be finished
     lists = w.lists
     line_hash = None
     if kind == "word":

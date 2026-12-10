@@ -367,6 +367,53 @@ class ProofAndContext(Base):
 
 
 
+class ClosedTowns(Base):
+    """2026-12-08: no errand sends its carrier INTO a town they may be unable to enter (Wind needs 71.5 Magery)."""
+
+    def world(self):
+        return errands.World(self.led, self.held, brain.errand_tables(), et.load())
+
+    def row(self, sender, c, step):
+        return {"step": step, "gen": 3, "request": "q9", "row": 12, "version": 2, "char": CHAR, "speech_rev": 9,
+                "stamp": self.stamp, "kind": c[0], "route": c[1], "sender": sender, "receiver": c[2], "about": c[3],
+                "line_key": "m01" if c[0] == "word" else None, "seed": "12"}
+
+    def test_the_shipped_rule_names_wind(self):
+        self.assertEqual(errands.CLOSED_TOWNS, frozenset({"Wind"}))
+
+    def test_nothing_is_asked_or_agreed_that_leads_into_a_closed_town_but_one_already_carried_can_be_finished(self):
+        w = self.world()
+        tried = 0
+        for kind, route in (("word", "cousin"), ("ask_after", "cousin"), ("introduce", "contact")):
+            sender, c = self.sender_with(kind, route)
+            there, here = self.held.where(c[2])[1], self.held.where(sender)[1]
+            if there == here:
+                continue                                  # an introduction inside one town: not this rule's business
+            tried += 1
+            self.assertIn(c, errands.candidates(w, sender))                       # positive control: open, it is asked
+            self.assertIsNotNone(errands.prove(w, self.row(sender, c, "ask")))
+            with mock.patch.object(errands, "CLOSED_TOWNS", frozenset({there})):
+                self.assertNotIn(c, errands.candidates(w, sender), (kind, route))
+                self.assertFalse([x for x in errands.candidates(w, sender) if self.held.where(x[2])[1] == there])
+                self.assertIsNone(errands.prove(w, self.row(sender, c, "ask")), (kind, route))
+                self.assertIsNone(errands.prove(w, self.row(sender, c, "accept")), (kind, route))
+                if kind != "introduce":
+                    # agreed before the rule: the delivery is still proved, so nobody is left holding a dead errand
+                    self.assertIsNotNone(errands.prove(w, self.row(sender, c, "deliver")), (kind, route))
+        self.assertGreaterEqual(tried, 2)
+
+    def test_errands_inside_a_closed_town_and_out_of_it_are_still_asked(self):
+        w = self.world()
+        sender, c = self.sender_with("word", "kin")                              # both live in one town
+        with mock.patch.object(errands, "CLOSED_TOWNS", frozenset({self.held.where(sender)[1]})):
+            self.assertIn(c, errands.candidates(w, sender))
+            self.assertIsNotNone(errands.prove(w, self.row(sender, c, "ask")))
+        sender, c = self.sender_with("word", "cousin")                           # the sender's own town closed: going OUT
+        with mock.patch.object(errands, "CLOSED_TOWNS", frozenset({self.held.where(sender)[1]})):
+            self.assertIn(c, errands.candidates(w, sender))
+            self.assertIsNotNone(errands.prove(w, self.row(sender, c, "ask")))
+
+
 class Remind(Base):
     """Design v6 12.2 (Codex "Errands-Redesign" RD1 and R2 note 1): the remind step rebuilds the sentence that was
     spoken, with the stored seed and the stored answer. It draws nothing, writes nothing and calls no model. Whether

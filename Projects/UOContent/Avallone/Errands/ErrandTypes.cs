@@ -223,6 +223,9 @@ public sealed record ErrandReady(long Probe, int Gen, bool Capable, string Boot,
     // Build 2: the brain says it knows goods orders (their sentences and their completion record). An older brain
     // does not say so, and no goods order is then offered, accepted or taken.
     public bool Goods { get; init; }
+
+    // Build 3: the same for locked box errands (their sentences and their completion record).
+    public bool Box { get; init; }
 }
 
 // What the errand module needs of the brain. Tests put their own in Errands.Brain.
@@ -268,7 +271,9 @@ public sealed class HttpErrandBrain : IErrandBrain
             )
             {
                 Goods = r.TryGetProperty("goods", out var gd) && gd.ValueKind == JsonValueKind.Number &&
-                        gd.TryGetInt32(out var gdn) && gdn == 1
+                        gd.TryGetInt32(out var gdn) && gdn == 1,
+                Box = r.TryGetProperty("box", out var bx) && bx.ValueKind == JsonValueKind.Number &&
+                      bx.TryGetInt32(out var bxn) && bxn == 1
             };
         }
         catch (Exception)

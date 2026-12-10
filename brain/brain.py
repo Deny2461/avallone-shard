@@ -904,6 +904,14 @@ def errand_ask(req, ereq, npc, dial):
         proof = errands.prove(w, {"step": "ask", "kind": "goods", "sender": str(npc).lower(),
                                   "goods": ereq.get("goods"), "seed": seed}, errand_final_check) if seed else None
         return None if proof is None else dict(proof, echo=errand_echo(ereq))
+    if ereq.get("box") is True:
+        # Build 3: the shard has rolled that this ask may be a locked box (and what it would pay). Fixed code here picks
+        # who it goes to - someone a message could be carried to in another town - and writes the sentences. With
+        # nobody to send one to, the ask is an ordinary errand instead: the pick below, exactly as without the roll.
+        proof = errands.prove(w, {"step": "ask", "kind": "box", "sender": str(npc).lower(), "seed": seed},
+                              errand_final_check) if seed else None
+        if proof is not None:
+            return dict(proof, echo=errand_echo(ereq))
     blocked = [str(x) for x in (ereq.get("intro_blocked") or []) if isinstance(x, str)][:500]
     pick = errands.pick(w, str(npc).lower(), seed, intro_offered=ereq.get("intro_offered") is not False,
                         intro_blocked=blocked) if seed else None

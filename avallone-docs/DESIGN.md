@@ -683,7 +683,7 @@ town, the line is simply absent: it is never guessed.
 A townsperson may ask a player a favour. Three kinds involve no item: **carry word** to
 someone (done when the message is delivered), **ask after** kin and bring the answer back (done on the return), and an
 **introduction** ("say I sent you": the receiver starts out warmer, and it pays in standing only). A fourth kind, the
-**goods order**, is described at the end of this section.
+**goods order**, and a fifth, the **locked box**, are described at the end of this section.
 
 - **Who asks, and when.** Only someone who knows the player a little: the two have talked on at least two different
   days and the townsperson's regard is not cold. Then it is a matter of chance (one in four by default), with at most
@@ -767,6 +767,38 @@ goods.
   code-written line; the count comes from the recorded completions, never from the model.
 - **Limits.** Goods orders have been played by one player and were not tested against players set on cheating them.
 
+**Locked boxes.** Now and then the favour is a thing to carry: a locked box for someone in another town. The
+conditions for asking are the same as for a message; a setting decides how often an ask that could be a box is one.
+
+- **Who it goes to.** Fixed code picks the receiver from the people a message could already be carried to in
+  another town. With nobody to send a box to, the ask is an ordinary errand instead.
+- **Everything is fixed at the offer.** The pay is rolled once, between two settings, and written on the errand at
+  the yes, together with the sentences the receiver will say. On the yes the townsperson hands over the box; a
+  character with no room for it is told so and is given nothing.
+- **A real locked container that cannot be opened.** The box is the game's own lockable container with a lock that
+  the lockpicking skill and the unlock spell both refuse, a key number of its own and no key. Nothing can be put in
+  it. It is otherwise an ordinary item: it may be insured, banked, carried by a pack animal or left on a corpse.
+- **The hand-over is one step on the game thread.** The player drops the box on its receiver. The shard checks the
+  item's kind, the errand written on it, the errand's own record of that box, the character and the receiver; a
+  wrong townsperson, another character or a stray box gets the box back and nothing else.
+- **Record, mark, take, confirm, pay,** as for a goods order: the completion is recorded, the coin is written on
+  the errand as a claim and the box is taken; only after the shard has seen that the box is gone does the claim
+  become payable. If the take does not go through cleanly, nothing is paid and a fault flag calls an operator.
+- **When an errand ends without a delivery** (time runs out, the player sets it aside, the box no longer exists),
+  the box is removed and nothing is owed either way. A box is judged lost by the world's own item registry, not by
+  where it was last seen, so a banked box or one on a corpse is not lost.
+- **Deploy order cannot strand a box.** The brain says in its readiness answer whether it knows box errands; a
+  shard talking to an older brain offers and takes none. The box sentences have their own version number.
+- **A new kind of saved item is a one-way door.** A world save lists every kind of item the world has ever held.
+  Once a box has been handed out and the world saved, a program built before this change no longer starts on that
+  save, even with every box gone. To go back, keep the `ErrandBox` class in the older program.
+- **Limits.** Locked boxes have been played by one player and were not tested against players set on cheating them.
+
+**Closed towns.** Some towns cannot be entered by most characters (in the stock world, the mages' city of Wind).
+No errand of any kind is offered or accepted whose receiver lives in such a town, unless the sender lives there too.
+The check runs where receivers are picked and again when an offer or a yes is proved; an errand already being
+carried can still be delivered, returned and asked about.
+
 ## 13. Companions
 
 A companion is a permanent character who travels with one player at a time and remembers everything you
@@ -848,8 +880,8 @@ Avallónë also tunes the game itself. Each rule is a setting in `AvalloneRules`
 
 ## 17. Testing and review
 
-- **Tests:** about 615 C# tests for the Avallónë code inside a content test suite of about 2,650, and about
-  1,150 brain tests. Privately there is also a byte-identical "golden" check that compares prompts with an earlier
+- **Tests:** about 635 C# tests for the Avallónë code inside a content test suite of about 2,680, and about
+  1,160 brain tests. Privately there is also a byte-identical "golden" check that compares prompts with an earlier
   revision; it needs the private history, so it is not in the public copy.
 - **Model trials:** a harness replays fixed conversations against candidate models, measuring speed and
   checking persona, era and refusal behaviour, before any model change.

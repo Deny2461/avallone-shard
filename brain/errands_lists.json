@@ -207,6 +207,22 @@
       }
     ]
   },
+  "box": {
+    "box_version": 1,
+    "approved": "the owner, chat, 2026-12-07 (the lines stand as drafted, to be changed once heard in play) - Projects/Avallone-Locked-Box-Design.md section 6",
+    "ask": [
+      {"key": "box.ask.1", "text": "I have a box that must reach {R} in {town}. It is locked, and it stays locked. Would you carry it?"}
+    ],
+    "yes": [
+      {"key": "box.yes.1", "text": "Good. Here it is. Hand it to {R} and to nobody else."}
+    ],
+    "wait": [
+      {"key": "box.wait.1", "text": "Has {R} had the box yet? It ought to be on its way."}
+    ],
+    "thanks": [
+      {"key": "box.thanks.1", "text": "From {S}? I have been waiting on this. Thank you for bringing it."}
+    ]
+  },
   "system": {
     "taken": "You have agreed to carry word for {S}. Say [Errands to see what you are carrying.",
     "paid": "The errand for {S} is done. You receive {n} gold.",

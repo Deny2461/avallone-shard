@@ -62,7 +62,7 @@ public static class IncomingEntityPackets
     {
         var from = state.Mobile;
 
-        // Avallone (the owner, 2026-11-26): asking for your own paperdoll is not a - see AvalloneRules.
+        // Avallone (the owner, 2026-11-26): asking for your own paperdoll is not using an item - see AvalloneRules.
         if (Server.Avallone.AvalloneRules.PaperdollSkipsActionWait)
         {
             var peek = reader;

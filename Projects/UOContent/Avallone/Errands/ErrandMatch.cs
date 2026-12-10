@@ -114,8 +114,8 @@ public static class ErrandMatch
         return Contains(no, text) ? ErrandAnswer.No : ErrandAnswer.Other;
     }
 
-    // Decided by the owner, 2026-11-26 ( - the third time the exact list had turned away a plain yes of his:
-    // "Yes, I can do that"). Beyond the lists, a line of up to 60 characters is a yes when its FIRST word is "yes" or
+    // Decided by the owner, 2026-11-26, after the exact list had turned away a plain yes for the third time.
+    // Beyond the lists, a line of up to 60 characters is a yes when its FIRST word is "yes" or
     // "aye" and EVERY other word is one of LooseYesWords - plain agreeing words, none of which turns down, sets a
     // condition or asks. So "yes, I can do that" and "aye, gladly" agree; "yes, I know her", "yes if you pay more" and
     // "yes but not now" do not. It is a no when its first word is "no" or "nay". A line with a '?' is never read.

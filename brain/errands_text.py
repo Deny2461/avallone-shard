@@ -20,6 +20,11 @@ SLOTS = ("S", "R", "rel", "rel_back", "a_trade", "town", "S_town", "O", "O_rel",
 # the only shape a good's spoken name may have - it is put into a spoken line, so it is checked like one.
 GOODS_GROUPS = ("ask", "yes", "wait", "wrong", "thanks", "bonus", "prize", "fifth", "hint", "greet")
 GOOD = re.compile(r"^[a-z][a-z' ]{1,29}$")
+# Build 3 (the locked box; Projects/Avallone-Locked-Box-Design.md). The groups of the "box" section of the lists, the
+# only slots a box line may use, and the routes a box may travel: always to another town.
+BOX_GROUPS = ("ask", "yes", "wait", "thanks")
+BOX_SLOTS = {"S", "R", "town", "a_trade"}
+BOX_ROUTES = ("cousin", "standin")
 SLOT = re.compile(r"\{([A-Za-z_]+)\}")
 KEY = re.compile(r"^[a-z_]+(\.[a-z_]+)*\.?[0-9]{1,2}$|^[am][0-9]{2}$")
 DIGIT = re.compile(r"\d")
@@ -96,6 +101,16 @@ def goods_digest(*, sender, good, goods_version):
     return hashlib.sha256(canonical([SCHEMA, "goods", list(sender), good, int(goods_version)])).hexdigest()
 
 
+def box_digest(*, route, sender, receiver, about, edge, box_version):
+    """Build 3: what a locked box errand asserts - who sends it to whom (id, name), by which route and what makes that
+    route true, under which approved lines. The coin is the shard's own and is not here; towns are checked afresh."""
+    if route not in BOX_ROUTES:
+        raise ValueError("box route")
+    record = [SCHEMA, "box", route, list(sender), list(receiver), None if about is None else list(about), list(edge),
+              int(box_version)]
+    return hashlib.sha256(canonical(record)).hexdigest()
+
+
 def answer_digest(*, receiver_id, receiver_name, trade, town, map_name, answer_key, answer_hash):
     """3.7: fixed on the row when the relative gives the answer. The trade and town exactly as they were named."""
     record = [SCHEMA, receiver_id, receiver_name, trade, town, map_name, answer_key, answer_hash]
@@ -121,6 +136,11 @@ def _entries(d):
         for name in GOODS_GROUPS:
             for r in goods.get(name) or ():
                 yield "goods", name, r
+    box = d.get("box")
+    if isinstance(box, dict):            # build 3: checked by the same rules - keys, slots, no digit, no coin word
+        for name in BOX_GROUPS:
+            for r in box.get(name) or ():
+                yield "box", name, r
 
 
 def check_lists(d):
@@ -166,6 +186,16 @@ def check_lists(d):
             for r in g[name]:
                 if set(SLOT.findall(r["text"])) - {"good"}:
                     raise Refused(f"{r['key']}: a goods line may only use good")
+    if "box" in d:                                       # build 3: lists without the section know no box errands
+        b = d["box"]
+        if not isinstance(b, dict) or not isinstance(b.get("box_version"), int) or b["box_version"] < 1:
+            raise Refused("box_version")
+        for name in BOX_GROUPS:
+            if not b.get(name):
+                raise Refused(f"no box {name} line")
+            for r in b[name]:
+                if set(SLOT.findall(r["text"])) - BOX_SLOTS:
+                    raise Refused(f"{r['key']}: a box line may only use S, R, town, a_trade")
     for r in d.get("opening") or ():                     # fixed sentences the shard says itself: no slot to fill
         if SLOT.search(r["text"]):
             raise Refused(f"{r['key']}: an opening line has no slot")
