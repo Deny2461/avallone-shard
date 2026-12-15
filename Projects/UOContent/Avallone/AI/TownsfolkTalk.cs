@@ -757,6 +757,8 @@ public static class TownsfolkTalk
             Falling = RealWeather.Word(npc), // rumour step C3
             Correction = Server.Avallone.Rumours.Corrections.AskFor(fix),
             NameCheck = NameCheckFor(from), // Stage 2 repair, decision 9
+            Profession = Profession.For(from), // profession build 1: null while the switch is off
+            Post = Server.Avallone.AvalloneSpawns.PostAskFor(npc), // dungeon healers piece 1: null for nearly everyone
             Errand = errand.Ask             // errands build 1: null on nearly every turn
         };
 

@@ -37,6 +37,106 @@ public static class AvalloneSpawns
         public int MinMinutes { get; set; } = 5;
         public int MaxMinutes { get; set; } = 10;
         public string Note { get; set; }
+
+        // A post (dungeon healers, 2026-12): facts about the one townsperson this spawner makes. All optional.
+        // Name / Female: the person is always this one (the owner, chat, 2026-12-13: the first-level healer of Deceit is
+        // always Svetlana). Place / Level / Where: where the post is, in words that code owns - the game has no
+        // levels in a dungeon, so the level is said here and nowhere else. HomeTown: the town the person belongs to
+        // for family and news. Story: the person's own past, in a few plain sentences.
+        public string Name { get; set; }
+        public bool? Female { get; set; }
+        public string Place { get; set; }
+        public int Level { get; set; }
+        public string Where { get; set; }
+        public string HomeTown { get; set; }
+        public string Story { get; set; }
+
+        // Who shares the place with the person - the creatures of that level, in a few plain words written by us
+        // (the owner, chat, 2026-12-14: the healers should give an idea of what lives in their dungeon).
+        public string Company { get; set; }
+    }
+
+    private static readonly Dictionary<string, Entry> _posts = new(StringComparer.Ordinal); // by spawner name
+
+    private static readonly System.Text.RegularExpressions.Regex _plainName = new(
+        @"^[A-Za-z][A-Za-z '\-]{0,39}\z",
+        System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.Compiled
+    );
+
+    // The data-file entry behind a townsperson, or null: found through the spawner that made it.
+    public static Entry PostOf(Mobile m) =>
+        m is Server.Mobiles.BaseCreature { Spawner: Spawner { Deleted: false, Name: not null } s } &&
+        _posts.TryGetValue(s.Name, out var e)
+            ? e
+            : null;
+
+    private static readonly System.Text.RegularExpressions.Regex _plainWhere = new(
+        @"^[A-Za-z][A-Za-z' ]{0,79}\z",
+        System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.Compiled
+    );
+
+    private static readonly System.Text.RegularExpressions.Regex _plainStory = new(
+        @"^[A-Za-z][A-Za-z0-9' ,.;\-]{0,399}\z",
+        System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.Compiled
+    );
+
+    private static readonly System.Text.RegularExpressions.Regex _plainCompany = new(
+        @"^[A-Za-z][A-Za-z' ,\-]{0,159}\z",
+        System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.Compiled
+    );
+
+    public static bool PostsEnabled { get; private set; }
+
+    public static void Configure() =>
+        PostsEnabled = ServerConfiguration.GetOrUpdateSetting("avallone.ai.posts", false);
+
+    // What a townsperson at a post tells the brain about its post, or null: no post, the switch off, or a "where" that
+    // is not plain words. A home town or story that is not plain is left out rather than sent (the brain checks again).
+    public static Server.Avallone.AI.PostAsk PostAskFor(Mobile m) => PostsEnabled ? PostAskOf(PostOf(m)) : null;
+
+    internal static Server.Avallone.AI.PostAsk PostAskOf(Entry e)
+    {
+        if (e == null || string.IsNullOrEmpty(e.Where) || !_plainWhere.IsMatch(e.Where))
+        {
+            return null;
+        }
+
+        return new Server.Avallone.AI.PostAsk(
+            e.Where,
+            !string.IsNullOrEmpty(e.HomeTown) && _plainName.IsMatch(e.HomeTown) ? e.HomeTown : null,
+            !string.IsNullOrEmpty(e.Story) && _plainStory.IsMatch(e.Story) ? e.Story : null,
+            !string.IsNullOrEmpty(e.Company) && _plainCompany.IsMatch(e.Company) ? e.Company : null
+        );
+    }
+
+    internal static IDisposable PostsEnabledForTests(bool on)
+    {
+        var was = PostsEnabled;
+        PostsEnabled = on;
+        return new Restore(() => PostsEnabled = was);
+    }
+
+    private sealed class Restore(Action undo) : IDisposable
+    {
+        public void Dispose() => undo();
+    }
+
+    // Called by the seat engine just before it records a NEW seat's looks: a post with a fixed name (and sex) makes
+    // its first occupant that person, so the seat - and every later occupant of it - is that person too.
+    public static void FixIdentity(BaseSpawner spawner, Mobile m)
+    {
+        if (spawner?.Name == null || m == null || m.Deleted || !_posts.TryGetValue(spawner.Name, out var e) ||
+            string.IsNullOrEmpty(e.Name) || !_plainName.IsMatch(e.Name))
+        {
+            return;
+        }
+
+        var now = Server.Avallone.Townsfolk.Seats.Capture(m);
+        var female = e.Female ?? now.Female;
+        Server.Avallone.Townsfolk.Seats.ApplyLooks(
+            m,
+            now with { Name = e.Name, Female = female, Body = female ? 401 : 400, Beard = female ? 0 : now.Beard }
+        );
     }
 
     // After the world has loaded.
@@ -78,6 +178,11 @@ public static class AvalloneSpawns
                 continue;
             }
 
+            if (e.Items == null || e.Items.Count == 0)
+            {
+                _posts[name] = e;
+            }
+
             if (existing.TryGetValue(name, out var have))
             {
                 if (e.Items?.Count > 0 && AdjustScatter(have, e))
@@ -109,7 +214,12 @@ public static class AvalloneSpawns
             };
             spawner.MoveToWorld(spot, map);
             spawner.HomeRange = 0;
-            spawner.Respawn();
+
+            // No Respawn() here (it was here until 2026-12): Initialize runs before the seat engine is up
+            // (Seats.AfterLoad, on ServerStarted), and a townsperson made now is passed over by Seats.OnSpawned and never
+            // gets a seat (dev try of the first dungeon healer, 2026-12-12). The spawner's own start timer (InitSpawn,
+            // one second) makes the first occupant once timers run, which is after ServerStarted - one fill, made once
+            // (Codex Dungeon Healers 2, note 1: a forced Respawn beside that timer could make and replace it).
             logger.Information(
                 "Avallone spawners: placed {Key} ({Type}) at {Spot} {Map}{Moved}",
                 e.Key,

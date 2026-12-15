@@ -155,6 +155,8 @@ public sealed class ErrandProof
     public string Step, Kind, Route, Sender, Receiver, About, LineKey, LineHash, Digest, DataGen, Band;
     public string ReceiverMap, ReceiverTown, SenderMap, SenderTown;
     public string AskLine, YesLine, NoLine, Line;
+    // profession build 1: a trade-flavoured alternate to the one short opening line; absent = the plain line
+    public string OpeningLine;
     // build 2, a goods order: the good as the shard named it, and the hand-in's sentences
     public string Good, WaitLine, WrongLine, ThanksLine, BonusLine, PrizeLine, FifthLine;
     public int ListsVersion;
@@ -183,7 +185,8 @@ public sealed class ErrandProof
             AnswerChanged = o.TryGetProperty("answer_changed", out var ac) && ac.ValueKind == JsonValueKind.True,
             Good = S(o, "good"), WaitLine = S(o, "wait_line", 400), WrongLine = S(o, "wrong_line", 400),
             ThanksLine = S(o, "thanks_line", 400), BonusLine = S(o, "bonus_line", 400),
-            PrizeLine = S(o, "prize_line", 400), FifthLine = S(o, "fifth_line", 400)
+            PrizeLine = S(o, "prize_line", 400), FifthLine = S(o, "fifth_line", 400),
+            OpeningLine = S(o, "opening_line", 200)
         };
 
         if (o.TryGetProperty("answer", out var a) && a.ValueKind == JsonValueKind.Object && S(a, "key") is { } k &&

@@ -858,7 +858,7 @@ public class ErrandsTests : IDisposable
         Assert.Equal(JsonValueKind.Number, f.GetProperty("memory").ValueKind);
         Assert.True(f.GetProperty("memory").TryGetInt64(out _));                 // whole seconds, never a fraction
         Assert.False(f.GetProperty("head_start").GetBoolean());
-        Assert.DoesNotContain("150", facts);                                     // amounts are not in the event
+        Assert.DoesNotContain(f.EnumerateObject(), p => p.Value.ValueKind == JsonValueKind.Number && p.Value.TryGetInt64(out var n) && n == 150); // amounts are not in the event; checked by value, since the raw text holds random ids
         Assert.Equal(1, Errands.AllowanceForTests(_char, row.AccrualDay));
     }
 
@@ -2489,6 +2489,94 @@ public class ErrandsTests : IDisposable
         };
         Assert.Equal(line, Errands.AfterReply(_sender, _p, turn, AskProof(turn, kind, route), true, _revision));
         return turn;
+    }
+
+    // Profession build 1 (design 6.8): the brain's code may write a trade-flavoured opening line. The shard says it in
+    // place of the plain one only with the profession switch on, only where a plain opening line would be said, and
+    // only if it passes the same test as any line said here. Nothing that follows the opening line changes.
+    private const string Flavoured = "Say, would a mage have time to carry a message for me?";
+
+    private async Task<(Errands.Turn Turn, ErrandProof Proof)> AskWithOpening(string openingLine, bool openingOn = true)
+    {
+        Errands.SetOpeningLineForTests(openingOn);
+        await Lease();
+        var turn = await Errands.BeforeTurnAsync(_sender, _p, "good day", _revision, false);
+        Assert.NotNull(turn.Ask);
+        var proof = AskProof(turn);
+        proof.OpeningLine = openingLine;
+        return (turn, proof);
+    }
+
+    [Fact]
+    public async Task ATradeFlavouredOpeningIsSaidInPlaceOfThePlainOneWithTheProfessionSwitchOn()
+    {
+        using var on = Profession.EnabledForTests(true);
+        var (turn, proof) = await AskWithOpening(Flavoured);
+        Assert.Equal(Flavoured, Errands.AfterReply(_sender, _p, turn, proof, true, _revision));
+        Assert.True(Errands.TicketForTests(_sender, _char).Opening);
+    }
+
+    [Fact]
+    public async Task WithTheProfessionSwitchOffThePlainOpeningIsSaid()
+    {
+        Assert.False(Profession.Enabled);   // control: off is the default
+        var (turn, proof) = await AskWithOpening(Flavoured);
+        Assert.Equal(Errands.OpeningWord, Errands.AfterReply(_sender, _p, turn, proof, true, _revision));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("Say, would you carry 5 letters?")]     // a digit
+    [InlineData("Say, would {a_trade} have time?")]     // a slot nobody filled
+    [InlineData("Say,\nwould a mage have time?")]       // a control character
+    public async Task AFlavouredOpeningTheShardWouldNotSayFallsBackToThePlainOne(string bad)
+    {
+        using var on = Profession.EnabledForTests(true);
+        var (turn, proof) = await AskWithOpening(bad);
+        Assert.Equal(Errands.OpeningWord, Errands.AfterReply(_sender, _p, turn, proof, true, _revision));
+    }
+
+    [Fact]
+    public async Task WithTheOpeningLineOffAFlavouredOpeningIsNeverSaid()
+    {
+        using var on = Profession.EnabledForTests(true);
+        var (turn, proof) = await AskWithOpening(Flavoured, openingOn: false);
+        Assert.Equal(proof.AskLine, Errands.AfterReply(_sender, _p, turn, proof, true, _revision));   // the ask at once, as before
+        Assert.False(Errands.TicketForTests(_sender, _char).Opening);
+    }
+
+    [Fact]
+    public async Task AfterAFlavouredOpeningGoOnBringsTheSameAskAndOnlyThenDoesYesAgree()
+    {
+        using var on = Profession.EnabledForTests(true);
+        var (turn, proof) = await AskWithOpening(Flavoured);
+        Assert.Equal(Flavoured, Errands.AfterReply(_sender, _p, turn, proof, true, _revision));
+        var ticket = Errands.TicketForTests(_sender, _char);
+        _now += TimeSpan.FromSeconds(20);
+
+        var told = await Line(_sender, "what is it?");
+        Assert.True(told.Handled && told.Spoke);
+        Assert.Equal(AskLine, told.Said);                 // the ask itself, whole and unchanged
+        Assert.Empty(_brain.Proofs);                      // no brain call
+        Assert.Empty(Errands.RowsForTests);               // nothing agreed yet
+        Assert.Same(ticket, Errands.TicketForTests(_sender, _char));
+        Assert.False(ticket.Opening);
+
+        var row = Assert.Single(await YesThenRows());
+        Assert.Equal((ticket.Id, Errands.SpeechHash(AskLine)), (row.AskSeed, row.AskHash));   // the row is bound to the ASK
+    }
+
+    [Fact]
+    public void TheProofParserTakesAnOpeningLineOfSayableLengthOnly()
+    {
+        ErrandProof Parsed(string line) => ErrandProof.Parse(
+            JsonDocument.Parse(JsonSerializer.Serialize(new { step = "ask", opening_line = line })).RootElement);
+        Assert.Equal(Flavoured, Parsed(Flavoured).OpeningLine);
+        Assert.Null(Parsed(new string('a', 201)).OpeningLine);
+        Assert.Null(Parsed("").OpeningLine);
+        Assert.Null(ErrandProof.Parse(JsonDocument.Parse("{\"step\":\"ask\",\"opening_line\":5}").RootElement).OpeningLine);
+        Assert.Null(ErrandProof.Parse(JsonDocument.Parse("{\"step\":\"ask\"}").RootElement).OpeningLine);
     }
 
     [Theory]

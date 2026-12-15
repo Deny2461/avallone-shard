@@ -73,7 +73,16 @@ public partial class Errands : GenericPersistence
             "box"       => OpeningAskAfter, // build 3: "a small errand" - an approved line, and true of a box
             _           => null
         };
-        return Sayable(line) ? line : null;
+        if (!Sayable(line))
+        {
+            return null;
+        }
+
+        // Profession build 1: where a plain opening line would be said, the brain's code may have written a
+        // trade-flavoured one in its place ("Say, would a mage have time for a small errand?"). Said only with the
+        // profession switch on and only if it passes the same test as any line said here; otherwise the plain line.
+        // It names no errand detail the ask does not, agrees nothing, and changes nothing that follows.
+        return Server.Avallone.AI.Profession.Enabled && Sayable(proof?.OpeningLine) ? proof.OpeningLine : line;
     }
 
     public static bool Pointer { get; private set; }                  // v6 12.3: the fixed instruction line; OFF unless the measurement chooses it

@@ -799,6 +799,43 @@ No errand of any kind is offered or accepted whose receiver lives in such a town
 The check runs where receivers are picked and again when an offer or a yes is proved; an errand already being
 carried can still be delivered, returned and asked about.
 
+### Trade and rank
+
+A townsperson can tell what a character does for a living. With the switch on, a townsfolk request carries the
+character's learned skills of 30.0 and above. The brain, not the model, turns them into at most two trades with a
+rank each, from a small data file (`brain/trades.json`): a skill of 50.0 or more names a trade, a second trade
+needs 80.0, and the rank words follow the game's own skill titles. Healing is named only when it is the only trade.
+Code writes the sentence the model is given ("The person you are talking to is a grandmaster mage and an adept
+scribe."), so the model never works a rank out for itself.
+
+- **When it is spoken.** On a share of first greetings (three in ten; six in ten when the townsperson's own trade
+  is kin to the character's), and not again by the same townsperson to the same character for half an hour. The
+  cooldown is on attempts, so it is a damper and not a hard cap.
+- **Before an errand.** The short opening line before an errand ask may be drawn from a few fixed, approved lines
+  that name the trade; otherwise the plain opening line is used.
+- **Switches.** One on the shard and one in the brain, both off by default.
+- **Limits.** Only the trades in the file are known, and a character's deeds are not part of it yet.
+
+### A post that is not a town
+
+A townsperson can stand at a **post**: a place that is not a town, such as a level of a dungeon. Posts are entries
+in the spawner data file (`Data/Avallone/spawners.json`). Besides the spot, an entry may say where the post is in
+plain words, the town the person comes from, what shares the place with them, and, for one person, a fixed name and
+a fixed past.
+
+- **What is sent.** With the switch on, a request from a person at a post carries those facts. The brain checks
+  each against a whole-string pattern and writes the sentences itself; if anything is not as promised the whole
+  block is left out and the reply is made without it. Nothing is stored.
+- **What the model is told.** That it lives and works at that place, that "here" means that place and no other,
+  that there are no shops, inns, streets, houses or guards there, and which creatures share the place, with a
+  rule to name no creature outside that list.
+- **The same person every time.** A spawner made from the data file makes its first occupant one second after the
+  server has started, so the seat system adopts the person and keeps their identity like any townsperson's. An entry
+  with a fixed name is that person from the first spawn.
+- **Limits.** A person at a post is on no town list: they have no stored life, no kin, take no part in errands and
+  hear no rumours. The game has no levels in its dungeon data, so the level is said in the data file and nowhere
+  else. Played by one player.
+
 ## 13. Companions
 
 A companion is a permanent character who travels with one player at a time and remembers everything you
@@ -880,8 +917,8 @@ Avallónë also tunes the game itself. Each rule is a setting in `AvalloneRules`
 
 ## 17. Testing and review
 
-- **Tests:** about 635 C# tests for the Avallónë code inside a content test suite of about 2,680, and about
-  1,160 brain tests. Privately there is also a byte-identical "golden" check that compares prompts with an earlier
+- **Tests:** about 650 C# tests for the Avallónë code inside a content test suite of about 2,700, and about
+  1,200 brain tests. Privately there is also a byte-identical "golden" check that compares prompts with an earlier
   revision; it needs the private history, so it is not in the public copy.
 - **Model trials:** a harness replays fixed conversations against candidate models, measuring speed and
   checking persona, era and refusal behaviour, before any model change.

@@ -82,6 +82,13 @@ The whole project follows one rule: **the AI adds flavour and life; it never get
   sum in gold that was fixed when the box was offered, more than a message pays. It is an ordinary item: it can be
   insured, carried by a pack animal, or lost. Set the errand aside or run out of time and the box is gone, with
   nothing owed either way.
+- **They can tell your trade.** A townsperson can tell a character's trade and rank from the skills the character
+  has learned ("a grandmaster mage and an adept scribe"). On a share of first greetings they say one short thing
+  about it, more often when their own trade is kin to yours, and the short line before an errand ask may be
+  flavoured by it too.
+- **Healers keep a post in a dungeon.** A town healer stands on each level of one dungeon. Each knows which level
+  it is, the town they come from and what shares the level with them, and speaks as someone who lives there: no
+  shops, no inns, no guards to send you to. One of them is always the same named person with a fixed past.
 - **The place keeps the person.** A townsperson who is killed and respawns, or comes back after the world is restored
   from an older save, is the same person: same name, same looks, same memory of you.
 - **They know where they are.** Town, kingdom and world are kept apart, so someone asked where they are from names
@@ -148,9 +155,9 @@ and keeps long-term memory in SQLite.
 - `Distribution/Data/Avallone/`: companion home spots, gift likes, extra spawners, turning-point rules
   (sample), the word list used for name matching, and `goods.json` (every amount, price, chance and reward list of
   the goods orders; its values suit a shard of one to four players).
-- `Projects/UOContent.Tests/Tests/Avallone/`: about 635 C# tests across 51 files. The shard's content test
-  suite runs about 2,680 tests.
-- `brain/test_*.py`: about 1,160 Python tests across about 60 files. Run them **one file at a time**. A
+- `Projects/UOContent.Tests/Tests/Avallone/`: about 650 C# tests across 53 files. The shard's content test
+  suite runs about 2,700 tests.
+- `brain/test_*.py`: about 1,200 Python tests across about 65 files. Run them **one file at a time**. A
   single-process run of all of them has known cross-file leakage.
 
 ## Running it, in outline

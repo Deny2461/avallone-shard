@@ -1,0 +1,95 @@
+{
+  "version": "prof-b1-7",
+  "_about": "Profession and expertise, build 1. Skill values are in tenths, as the game stores them: 1000 = 100.0. the owner may edit words, groups, floors and shares; test_trades.py checks the shape.: true = named only when the character has no other trade (fighters carry Healing). Left out on purpose (the owner, 2026-12-10): Stealing, Begging, Poisoning, Wrestling (mages carry it for defence), Ninjitsu (a secret trade).",
+  "floor": 500,
+  "second_floor": 800,
+  "max_trades": 2,
+  "ranks": [
+    [1200, "legendary"], [1100, "elder"], [1000, "grandmaster"], [900, "master"],
+    [800, "adept"], [700, "expert"], [600, "journeyman"], [500, "apprentice"]
+  ],
+  "trades": {
+    "Magery":       {"word": "mage", "group": "magic"},
+    "Necromancy":   {"word": "necromancer", "group": "magic"},
+    "Inscribe":     {"word": "scribe", "group": "craft"},
+    "Alchemy":      {"word": "alchemist", "group": "craft"},
+    "Blacksmith":   {"word": "smith", "group": "craft"},
+    "Tailoring":    {"word": "tailor", "group": "craft"},
+    "Carpentry":    {"word": "carpenter", "group": "craft"},
+    "Tinkering":    {"word": "tinker", "group": "craft"},
+    "Fletching":    {"word": "bowyer", "group": "craft"},
+    "Cooking":      {"word": "cook", "group": "craft"},
+    "Cartography":  {"word": "mapmaker", "group": "craft"},
+    "Swords":       {"word": "swordsman", "word_f": "swordswoman", "group": "arms"},
+    "Macing":       {"word": "mace-fighter", "group": "arms"},
+    "Fencing":      {"word": "fencer", "group": "arms"},
+    "Archery":      {"word": "archer", "group": "arms"},
+    "Chivalry":     {"word": "paladin", "group": "arms"},
+    "Bushido":      {"word": "samurai", "group": "arms"},
+    "AnimalTaming": {"word": "tamer", "group": "beasts"},
+    "Musicianship": {"word": "bard", "group": "song"},
+    "Healing":      {"word": "healer", "group": "healing", "alone": true},
+    "Fishing":      {"word": "fisher", "group": "gather"},
+    "Mining":       {"word": "miner", "group": "gather"},
+    "Lumberjacking": {"word": "lumberjack", "group": "gather"},
+    "Herding":      {"word": "shepherd", "group": "beasts"}
+  },
+  "kin": {
+    "Magery": ["mage", "scribe", "alchemist", "herbalist"],
+    "Necromancy": ["mage", "alchemist"],
+    "Inscribe": ["scribe", "mage", "mapmaker", "librarian"],
+    "Alchemy": ["alchemist", "herbalist", "healer", "mage"],
+    "Blacksmith": ["smith", "blacksmith", "weaponsmith", "armourer", "armorer", "ironworker", "miner"],
+    "Tailoring": ["tailor", "weaver", "tanner", "leatherworker", "furtrader", "cobbler"],
+    "Carpentry": ["carpenter", "shipwright", "lumberjack", "architect"],
+    "Tinkering": ["tinker", "jeweler", "jeweller", "glassblower"],
+    "Fletching": ["bowyer", "fletcher", "ranger"],
+    "Cooking": ["cook", "baker", "butcher", "innkeeper", "barkeeper", "tavernkeeper", "farmer"],
+    "Cartography": ["mapmaker", "shipwright", "fisherman"],
+    "Swords": ["weaponsmith", "smith", "blacksmith", "armourer", "armorer", "guard"],
+    "Macing": ["weaponsmith", "smith", "blacksmith", "armourer", "armorer", "guard"],
+    "Fencing": ["weaponsmith", "smith", "blacksmith", "armourer", "armorer", "guard"],
+    "Archery": ["bowyer", "fletcher", "ranger", "guard"],
+    "Chivalry": ["healer", "guard", "armourer", "armorer"],
+    "Bushido": ["weaponsmith", "armourer", "armorer", "guard"],
+    "AnimalTaming": ["animal trainer", "stablemaster", "rancher", "veterinarian", "shepherd"],
+    "Musicianship": ["bard", "innkeeper", "barkeeper", "tavernkeeper", "minstrel"],
+    "Healing": ["healer", "herbalist", "alchemist"],
+    "Fishing": ["fisherman", "fisher", "shipwright", "cook"],
+    "Mining": ["miner", "smith", "blacksmith", "jeweler", "jeweller"],
+    "Lumberjacking": ["lumberjack", "carpenter", "bowyer"],
+    "Herding": ["shepherd", "rancher", "farmer", "weaver"]
+  },
+  "greet_share": 0.3,
+  "kin_share": 0.6,
+  "cooldown_minutes": 30,
+  "opening_share": 0.75,
+  "openings_approved": "Approved by the owner 2026-12-11 after play on the dev shard (the lines as listed to him in chat that day). A new or changed line needs his pass again.",
+  "_openings": "The short line before an errand ask. One is drawn for the character's FIRST trade from the rows that fit; no row, or the share missed = the plain approved opening line. Slots: {trade} (mage), {a_trade} (a mage), {town} (where the errand goes - such a row is used only when that is another town). Filters, all optional: groups, skills, min_respect (-100..100; 60 = held in high regard).",
+  "openings": {
+    "word": [
+      {"text": "Say, would {a_trade} have time to carry a message for me?"},
+      {"text": "Say, would that sword be for hire to carry a message?", "skills": ["Swords"]},
+      {"text": "Say, {a_trade} gets about, I should think. Would you carry a message for me?", "groups": ["song", "arms", "magic"]},
+      {"text": "Say, {a_trade} of your renown must surely get to {town}, right?", "min_respect": 60},
+      {"text": "Say, could {a_trade} of your renown spare a moment to carry a message?", "min_respect": 60}
+    ],
+    "ask_after": [
+      {"text": "Say, would {a_trade} have time for a small errand?"},
+      {"text": "Say, would that sword be for hire for a small errand?", "skills": ["Swords"]},
+      {"text": "Say, {a_trade} of your renown must surely get to {town}, right?", "min_respect": 60}
+    ],
+    "introduce": [
+      {"text": "Say, {a_trade} like you ought to meet someone I know. Shall I tell you of them?"}
+    ],
+    "goods": [
+      {"text": "Say, I could use {a_trade}. I am short of stock - would you have time for a job?", "groups": ["craft", "gather"]}
+    ],
+    "box": [
+      {"text": "Say, would {a_trade} have time for a small errand? It wants a steady hand."},
+      {"text": "Say, would that sword be for hire to deliver a package?", "skills": ["Swords"]},
+      {"text": "Say, {a_trade} of your renown can surely be trusted with a small errand?", "min_respect": 60}
+    ]
+  },
+  "remark": "You can tell it at a glance. In this reply, greet them as that: say one short thing about their trade in your own words - a quip, a question or a word of respect, whichever fits how you regard them - and then carry on as you would. Do not repeat this wording. Never invent deeds for them, and do not describe what they wear or carry."
+}

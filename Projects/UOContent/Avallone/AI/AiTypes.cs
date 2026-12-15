@@ -61,6 +61,20 @@ public sealed record StandingAsk(int Karma, int Fame, int Hour, string Moon, str
     public long Epoch { get; init; }
 }
 
+// Profession build 1 (Profession.For): the character's own learned skills of 30.0 and up, in tenths, under the game's
+// skill names, and whether the character is a woman. The brain's trades.json decides what is a trade and what is said.
+// Dungeon healers, piece 1 (AvalloneSpawns.PostAskFor): a townsperson at a post - where it is in words that code owns
+// ("the third level of Deceit"), the town the person comes from, and a fixed past; the last two may be null.
+// Home and Story are left off the wire when null (Codex Dungeon Healers 2, note 3).
+public sealed record PostAsk(
+    string Where,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string Home,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string Story,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string Company = null // who shares the place with them, in a few plain words (the owner, chat, 2026-12-14)
+);
+
+public sealed record ProfessionAsk(System.Collections.Generic.Dictionary<string, int> Skills, bool Female);
+
 // Rumour step, Part A (a player corrects a story about themselves; Rumours/Corrections.cs).
 // CorrectionAsk rides on the ONE request that uses up a correction ticket: the story the NPC just told this player, its
 // deed kind, the details that kind shows (empty = a murder or a death: the tale stands), the played clock, and the
@@ -192,6 +206,12 @@ public sealed record AiRequest(
     // Errands build 1 (design v5 3.3; v6 12.3): set only on a townsfolk turn that may carry an ask, or one fixed
     // instruction that holds no detail of any errand - "closed" or "pointer" (Errands.BeforeTurnAsync). null = not sent.
     public object Errand { get; init; }
+
+    // Profession build 1: set only on an ordinary townsfolk turn while avallone.ai.profession is on; null = not sent.
+    public ProfessionAsk Profession { get; init; }
+
+    // Dungeon healers, piece 1: set only for a townsperson whose spawner entry carries a post; null = not sent.
+    public PostAsk Post { get; init; }
 
     // One conversation lease per NPC + subject: a second request while one is pending is refused.
     public string LeaseKey => $"{NpcId:N}:{SubjectId:N}";

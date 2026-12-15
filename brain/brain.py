@@ -58,6 +58,8 @@ import people_store  # noqa: E402  (townsfolk step, Stage 2: ages, family, the w
 import town_knowledge  # noqa: E402  (townsfolk step, Stage 2: where things are in town - off by default)
 import world  # noqa: E402  (2026-11-15: the world table - town, kingdom, world; the owner after the Stage 1 play test)
 import backgrounds  # noqa: E402  (Step 2e: home, former life, one past event per ordinary NPC - stored on first need)
+import trades  # noqa: E402  (profession build 1 2026-12-10: the character's trade and rank, from the skills the shard sends)
+import posts  # noqa: E402  (dungeon healers piece 1, 2026-12: a townsperson at a post - a level of a dungeon, not a town)
 import party  # noqa: E402  (Stage A1 2026-11-09: who travels with the player)
 import exchange  # noqa: E402  (Stage A2 2026-11-09: a spoken exchange between two AI characters, public only)
 
@@ -127,6 +129,13 @@ DEFAULTS = {
     # Rumour step C3 (2026-11-11): the weather line follows the game's real rain and snow where the NPC stands (the
     # shard sends "falling"). Needs shared_weather. False = the day's description only, exactly as before.
     "real_weather": False,
+    # Profession build 1 (2026-12-10): on a share of first lines a townsperson may remark on the character's trade and
+    # rank (trades.json). False = exactly as before: the shard's "profession" field is ignored.
+    "profession": False,
+    # Dungeon healers, piece 1 (2026-12): a townsperson at a post tells its level, the town it comes from and, where
+    # the owner has fixed one, its own past - from the field the shard sends (posts.py). False = exactly as before:
+    # the field is ignored.
+    "posts": False,
     # Rumour step C2 (2026-11-11; the owner): made-up
     # town gossip becomes stories with an identity that travel and are tracked as heard, and "what news" is one weighted
     # draw over real stories, made-up stories and a one-off line (madeup.py; numbers in smalltalk.json "flow").
@@ -1597,13 +1606,27 @@ class Handler(BaseHTTPRequestHandler):
                         persona = dict(persona, text=persona["text"] + "\n" + nat_block)
                     if pp_text:
                         persona = dict(persona, text=persona["text"] + "\n" + pp_text)
+                    # Dungeon healers, piece 1: the post block (posts.py). A problem costs the block, never the reply.
+                    post = None
+                    if CFG.get("posts", False) and req.get("post") is not None:
+                        try:
+                            post = posts.describe(req.get("post"))
+                            if post:
+                                persona = dict(persona, text=persona["text"] + "\n" + posts.lines(post))
+                            log(event="post", request_id=rid, npc=npc, used=bool(post),
+                                story=bool(post and post["story"]))
+                        except Exception as e:
+                            post = None
+                            log(event="post", request_id=rid, npc=npc, outcome="error", error=f"{type(e).__name__}: {e}")
                     # Step 2e (design §8.5): the NPC's own past - assigned once, stored, always in when asked about;
                     # otherwise only in the one shared flourish slot. A problem costs the line, never the reply.
                     try:
                         bg_line = ""
                         pv = req.get("persona_vars") or {}
-                        if pp_text:
+                        if pp_text or post:
                             pass    # the block already holds the past, on every turn (design 8.1; the ASKED detector retires)
+                                    # - or this is a person at a post: its past is the post's story or none, never one
+                                    # from the catalogue of town pasts, which may say they were born in the town
                         elif LEDGER is not None and (nature.cfg().get("backgrounds") or {}).get("enabled") and pv.get("town"):
                             # Codex code R6: on a gossip follow-up turn only a question plainly about the NPC itself
                             # counts ("what happened before that?" is about the story, not about them).
@@ -1864,6 +1887,22 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 if ereq.get("step") == "ask":
                     errand_out = errand_ask(req, ereq, npc, dial)
+                    # Profession build 1 (design 6.8): a trade-flavoured alternate to the shard's one short opening
+                    # line, written by code from trades.json. The proof itself is untouched; a problem costs only the
+                    # flavour. The shard says it only if it passes its own check, else its plain line.
+                    if errand_out and CFG.get("profession", False) and req.get("profession") is not None:
+                        try:
+                            pf_open = trades.opening(str(errand_out.get("kind") or ""), trades.describe(req.get("profession")),
+                                                     dial.get("respect") if dial else None, str(ereq.get("ticket") or ""),
+                                                     town=errand_out.get("receiver_town"),
+                                                     away=errand_out.get("band") in ("near", "far"))
+                            if pf_open and errand_final_check(pf_open):
+                                errand_out = dict(errand_out, opening_line=pf_open)
+                            log(event="profession", op="opening", request_id=rid, npc=npc, kind=errand_out.get("kind"),
+                                flavoured="opening_line" in errand_out)
+                        except Exception as e:
+                            log(event="profession", op="opening", request_id=rid, npc=npc, outcome="error",
+                                error=f"{type(e).__name__}: {e}")
                     log(event="errand", op="ask", request_id=rid, npc=npc, outcome="candidate" if errand_out else "none",
                         **({"kind": errand_out["kind"], "route": errand_out["route"]} if errand_out else {}))
                 elif ereq.get("step") in ("pointer", "closed"):
@@ -2026,6 +2065,24 @@ class Handler(BaseHTTPRequestHandler):
                     trust=round(dial["trust"], 1), respect=round(dial["respect"], 1), **dial["sources"])
             except Exception as e:
                 log(event="dials", request_id=rid, npc=npc, outcome="error", error=f"{type(e).__name__}: {e}")
+        # Profession build 1: on a share of first lines a townsperson may remark on the character's trade and rank. The
+        # fact is written by code (trades.py); the remark is the model's own. Never on a turn that carries gossip or an
+        # errand ask, never for a companion (v2). A problem costs the remark, never the reply. Logged as words and
+        # numbers only (no names, no text).
+        if CFG.get("profession", False) and req.get("profession") is not None and not v2 and offer is None and errand_out is None:
+            try:
+                pf_found = trades.describe(req.get("profession"))
+                pf_role = str((req.get("persona_vars") or {}).get("role") or "")
+                pf_said = trades.may_remark(npc, subject, pf_found, pf_role, not (req.get("history") or []))
+                if pf_said:
+                    situation = (situation + "\n\n" + trades.cue(pf_found, pf_role, req["profession"].get("female")
+                                                               if isinstance(req.get("profession"), dict) else None)).strip()
+                if pf_found:
+                    log(event="profession", request_id=rid, npc=npc, remark=pf_said,
+                        trades=[f'{t["rank"]} {t["word"]}' for t in pf_found],
+                        kin=any(trades.is_kin(t, pf_role) for t in pf_found))
+            except Exception as e:
+                log(event="profession", request_id=rid, npc=npc, outcome="error", error=f"{type(e).__name__}: {e}")
         gen.update(standing=standing, layout="v2" if v2 else "v1")
         # Stage A1 (2026-11-09): who travels with this person - companions by name + title, pets by species (a pet's own
         # name only as a {PETn} token, bound in at the end). Townsfolk and Mirabel only; a companion's own reply (v2) never

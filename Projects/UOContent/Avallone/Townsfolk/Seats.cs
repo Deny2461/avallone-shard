@@ -336,6 +336,8 @@ public static class Seats
             return; // switch off: existing seats are refilled above, but no new seat is made - this NPC is unseated
         }
 
+        AvalloneSpawns.FixIdentity(spawner, m); // a post with a fixed name: the new seat is that person from the start
+
         row = new SeatRow
         {
             Key = new SeatKey(guid, kind, _register.NextSlot(guid, kind)), State = SeatState.Occupied,

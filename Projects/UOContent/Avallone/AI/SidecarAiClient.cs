@@ -56,7 +56,9 @@ public sealed class SidecarAiClient : IAiNpcClient
             // modes - built here because this is the one place a request body is made. null = switch off, left out.
             Server.Avallone.Townsfolk.TownRoster.StampForRequest(),
             request.NameCheck, // Stage 2 repair, decision 9: left out unless set
-            request.Errand     // errands build 1: left out unless set
+            request.Errand,    // errands build 1: left out unless set
+            request.Profession, // profession build 1: left out unless set
+            request.Post       // dungeon healers piece 1: left out unless set
         );
 
     public async Task<AiReply> SendAsync(AiRequest request, TimeSpan budget, CancellationToken token)
@@ -224,7 +226,11 @@ public sealed class SidecarAiClient : IAiNpcClient
         [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         NameCheckAsk NameCheck = null,
         [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-        object Errand = null
+        object Errand = null,
+        [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        ProfessionAsk Profession = null,
+        [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        PostAsk Post = null
     );
 
     private sealed record SidecarResponse(
