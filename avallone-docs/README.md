@@ -89,6 +89,10 @@ The whole project follows one rule: **the AI adds flavour and life; it never get
 - **Healers keep a post in a dungeon.** A town healer stands on each level of one dungeon. Each knows which level
   it is, the town they come from and what shares the level with them, and speaks as someone who lives there: no
   shops, no inns, no guards to send you to. One of them is always the same named person with a fixed past.
+- **And they belong to the world.** Each healer at a post has a small life of their own, made once and kept: an age,
+  the years they have kept the post, and family back in their home town. One resident of that town is their cousin
+  and can speak of them. News reaches a post late, with the supplies, and they tell it as old word from the town
+  that supplies them.
 - **The place keeps the person.** A townsperson who is killed and respawns, or comes back after the world is restored
   from an older save, is the same person: same name, same looks, same memory of you.
 - **They know where they are.** Town, kingdom and world are kept apart, so someone asked where they are from names
@@ -157,7 +161,7 @@ and keeps long-term memory in SQLite.
   the goods orders; its values suit a shard of one to four players).
 - `Projects/UOContent.Tests/Tests/Avallone/`: about 650 C# tests across 53 files. The shard's content test
   suite runs about 2,700 tests.
-- `brain/test_*.py`: about 1,200 Python tests across about 65 files. Run them **one file at a time**. A
+- `brain/test_*.py`: about 1,270 Python tests across about 65 files. Run them **one file at a time**. A
   single-process run of all of them has known cross-file leakage.
 
 ## Running it, in outline

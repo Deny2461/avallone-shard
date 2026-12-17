@@ -60,6 +60,7 @@ import world  # noqa: E402  (2026-11-15: the world table - town, kingdom, world;
 import backgrounds  # noqa: E402  (Step 2e: home, former life, one past event per ordinary NPC - stored on first need)
 import trades  # noqa: E402  (profession build 1 2026-12-10: the character's trade and rank, from the skills the shard sends)
 import posts  # noqa: E402  (dungeon healers piece 1, 2026-12: a townsperson at a post - a level of a dungeon, not a town)
+import post_life  # noqa: E402  (dungeon healers piece 2: a stored life and one town cousin for a person at a post)
 import party  # noqa: E402  (Stage A1 2026-11-09: who travels with the player)
 import exchange  # noqa: E402  (Stage A2 2026-11-09: a spoken exchange between two AI characters, public only)
 
@@ -736,6 +737,13 @@ def people_build_soon():
                 failed = any(k in people_store.RETRY for k in out)
             except Exception as e:
                 log(event="people", op="build_all", outcome="error", epoch=ep, roster=h.hash[:12], error=f"{type(e).__name__}: {e}")
+            if CFG.get("posts_life"):       # dungeon healers piece 2: lives for the people at posts - a pass of their
+                try:                        # own, after the towns and never inside them
+                    failed = any(k in post_life.RETRY for k in post_life.build_all(LEDGER, h, ep, log=log)) or failed
+                except Exception as e:
+                    failed = True
+                    log(event="post_life", op="build_all", outcome="error", epoch=ep, roster=h.hash[:12],
+                        error=f"{type(e).__name__}: {e}")
             nxt = None
             with PEOPLE_BUILD_LOCK:
                 if failed:
@@ -1606,6 +1614,16 @@ class Handler(BaseHTTPRequestHandler):
                         persona = dict(persona, text=persona["text"] + "\n" + nat_block)
                     if pp_text:
                         persona = dict(persona, text=persona["text"] + "\n" + pp_text)
+                    # Dungeon healers piece 2: a town resident who is the cousin of a person at a post says so - only
+                    # while that person is on the list of posts usable for this turn. A problem costs the line.
+                    if CFG.get("posts_cousin") and LEDGER is not None and ROSTER is not None:
+                        try:
+                            kin_line = post_life.cousin_line_for_town(LEDGER, ROSTER.usable(req.get("roster_stamp")), npc)
+                            if kin_line:
+                                persona = dict(persona, text=persona["text"] + "\n" + kin_line)
+                                log(event="post_life", request_id=rid, npc=npc, used="town-cousin")
+                        except Exception as e:
+                            log(event="post_life", request_id=rid, npc=npc, outcome="error", error=f"{type(e).__name__}: {e}")
                     # Dungeon healers, piece 1: the post block (posts.py). A problem costs the block, never the reply.
                     post = None
                     if CFG.get("posts", False) and req.get("post") is not None:
@@ -1615,9 +1633,24 @@ class Handler(BaseHTTPRequestHandler):
                                 persona = dict(persona, text=persona["text"] + "\n" + posts.lines(post))
                             log(event="post", request_id=rid, npc=npc, used=bool(post),
                                 story=bool(post and post["story"]))
+                            # Piece 2: the stored life, and the cousin in town. A life built as "fixed past" is used
+                            # only beside a story, and a generated one only where there is none: the two never mix.
                         except Exception as e:
                             post = None
                             log(event="post", request_id=rid, npc=npc, outcome="error", error=f"{type(e).__name__}: {e}")
+                        # Codex H4-N03: a problem in the life or the cousin costs those lines only - the person is
+                        # still a person at a post (so no town past is drawn for them further down).
+                        try:
+                            life = post_life.get(LEDGER, npc) if post and CFG.get("posts_life") and LEDGER is not None else None
+                            if life is not None and bool(life["record"].get("fixed")) == bool(post["story"]):
+                                extra = post_life.lines(life, avoid=request_names(req))
+                                if CFG.get("posts_cousin") and ROSTER is not None:
+                                    kin_line = post_life.cousin_line_for_post(LEDGER, ROSTER.usable(req.get("roster_stamp")), npc)
+                                    extra += (" " + kin_line) if kin_line else ""
+                                persona = dict(persona, text=persona["text"] + "\n" + extra)
+                                log(event="post_life", request_id=rid, npc=npc, used="life", chars=len(extra))
+                        except Exception as e:
+                            log(event="post_life", request_id=rid, npc=npc, outcome="error", error=f"{type(e).__name__}: {e}")
                     # Step 2e (design §8.5): the NPC's own past - assigned once, stored, always in when asked about;
                     # otherwise only in the one shared flourish slot. A problem costs the line, never the reply.
                     try:
@@ -1981,6 +2014,13 @@ class Handler(BaseHTTPRequestHandler):
         if rask and not v2 and RUMOURS is not None and CFG["rumour_speak"] and not lore_turn and not news_held:
             try:
                 town = RUMOURS.resolve_town(rask.get("town"))
+                # Dungeon healers piece 2: a person at a post stands in no town, so hears no news of their own - they
+                # get the news of the town their post is supplied from, told as word from home. Their place, their
+                # standing and the made-up town chatter are NOT taken from that town: only the real stories.
+                post_news = None
+                if town is None and CFG.get("posts_news") and ROSTER is not None:
+                    post_news = post_life.news_town(ROSTER.usable(req.get("roster_stamp")), npc, RUMOURS.resolve_town)
+                    town = post_news
                 held = dials.holds_gossip(dial, str(rask.get("mode") or ""), stranger_pass=stranger_pass) if dial is not None else None
                 if held:
                     raise LookupError(held)   # 2b: enforced in code, not left to the model (dev trial 2026-11-01)
@@ -1997,7 +2037,8 @@ class Handler(BaseHTTPRequestHandler):
                                              about=str(rask.get("about") or ""),
                                              recent=[str(x) for x in (rask.get("recent") or [])][:50],
                                              ambiguous=rask.get("ambiguous") is True,
-                                             madeup=flow, npc_id=str(npc or ""), lore_weight=lore_w,
+                                             madeup=None if post_news else flow, npc_id=str(npc or ""),
+                                             lore_weight=0.0 if post_news else lore_w,
                                              plain=plain_telling(),
                                              heard=(RUMOURS.heard_keys(str(subject or ""))
                                                     if CFG.get("rumour_heard_read", True) else ()))
@@ -2007,6 +2048,9 @@ class Handler(BaseHTTPRequestHandler):
                     log(event="rumour", op="lore_turn", request_id=rid, drawn=True)
                 if offer:
                     situation = (situation + "\n\n" + offer.block).strip()
+                    if post_news:
+                        situation = (situation + "\n\n" + post_life.news_frame(post_news)).strip()
+                        log(event="post_life", request_id=rid, npc=npc, used="news", town=post_news)
                     # Live gossip on offer: leave the hand-written rumour pages out of this one reply, or the model
                     # tells those instead (dev play test 2026-10-29: 3 of 3 replies chose the lore).
                     keep = [s for s in sections if not str(s.get("page", "")).startswith("Rumours/")]
@@ -2291,7 +2335,8 @@ class Handler(BaseHTTPRequestHandler):
                     say = mood.add_clause(say, clause)
                     mood.note_cause(str(npc), str(subject), "gift_helped" if md.get("gift_helped") else md["cause"])
                     mood_log["clause"] = md["cause"] if not md.get("gift_helped") else "gift_helped"
-                act = mood.pick_action(md, str(npc), str(subject), str(req.get("persona_key") or ""))
+                act = mood.pick_action(md, str(npc), str(subject), str(req.get("persona_key") or ""),
+                                       at_post=bool(CFG.get("posts", False)) and posts.at_post(req.get("post")))
                 tease_len = len(offer.tease) + 1 if offer is not None and offer.tease else 0
                 hint_room = (shop_hint.reserve(say, utterance, str(req.get("persona_key") or ""), req.get("persona_vars"))
                              if not reveal_id and not (binding or "").startswith("decency") else 0)
@@ -2778,6 +2823,21 @@ class Handler(BaseHTTPRequestHandler):
                     outcome="proof" if proof else "yields" if yields else "none")
                 self.send_json(200, {"ok": True, "proof": proof, "echo": errand_echo(req),
                                      "data_gen": errands.data_generation(errand_tables(), errands_text.load())})
+            elif op == "post_cousin":
+                # Dungeon healers piece 2: the operator gives ONE person at a post their one cousin in town. Allowed
+                # only while the deployed settings say so; insert-once, so a repeat changes nothing.
+                if not CFG.get("posts_cousin_pass") or req.get("confirm") != "give this post one cousin":
+                    self.send_json(403, {"ok": False, "error": "not allowed"})
+                    return
+                # Codex Dungeon Healers 4, F01: only on the town list this process has seen confirmed for the
+                # reconciled session - checked again inside the write, under the writer's lock.
+                held = ROSTER.held() if ROSTER is not None else None
+                ep = PEOPLE_SESSION["epoch"]
+                out = post_life.add_cousin(
+                    LEDGER, held, req.get("npc"), ep, log=log,
+                    confirmed=lambda: (held is not None and ROSTER.held() is held and PEOPLE_SESSION["epoch"] == ep
+                                       and PEOPLE_SESSION["roster"] == held.hash))
+                self.send_json(200, {"ok": True, **{k: out[k] for k in ("outcome", "town", "reason") if k in out}})
             elif op == "pass":
                 if not CFG.get("errand_pass") or req.get("confirm") != "draw the cousin and contact tables once":
                     self.send_json(403, {"ok": False, "error": "the pass is not allowed"})
@@ -2991,6 +3051,9 @@ def main():
             RUMOURS = rumours.Rumours(LEDGER, CFG["rumours_config"])
             RUMOURS.show_corrections = bool(CFG.get("rumour_corrections_shown", True))
             backgrounds.ensure_table(LEDGER)   # Step 2e: stored NPC pasts (additive table; an older brain ignores it)
+            if CFG.get("posts_life") or CFG.get("posts_cousin"):   # dungeon healers piece 2: two additive tables
+                with LEDGER.lock:
+                    post_life.ensure_tables(LEDGER.db)
             if CFG.get("people"):              # Stage 2: off by default; additive tables
                 people_store.ensure_tables(LEDGER)
                 nature.set_pins(lambda npc: people_store.pins(LEDGER, npc))   # the stored nature is the one that talks (6.4)

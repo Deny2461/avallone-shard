@@ -3233,6 +3233,7 @@
     "level": 1,
     "where": "the first level of Deceit",
     "homeTown": "Delucia",
+    "supplyTown": "Moonglow",
     "name": "Svetlana",
     "female": true,
     "story": "She kept a ferry before she took this post and has never missed the river. She is careful with her salves. She is fond of strong tea.",
@@ -3251,6 +3252,7 @@
     "level": 2,
     "where": "the second level of Deceit",
     "homeTown": "Moonglow",
+    "supplyTown": "Moonglow",
     "company": "ghouls, wraiths and the bones of old knights that still walk"
   },
   {
@@ -3266,6 +3268,7 @@
     "level": 3,
     "where": "the third level of Deceit",
     "homeTown": "Moonglow",
+    "supplyTown": "Moonglow",
     "company": "liches, spectres and wraiths, and little else"
   },
   {
@@ -3281,6 +3284,7 @@
     "level": 4,
     "where": "the fourth level of Deceit",
     "homeTown": "Moonglow",
+    "supplyTown": "Moonglow",
     "company": "liches and their bone mages, and worse things that burn"
   }
 ]

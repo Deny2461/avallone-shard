@@ -832,9 +832,34 @@ a fixed past.
 - **The same person every time.** A spawner made from the data file makes its first occupant one second after the
   server has started, so the seat system adopts the person and keeps their identity like any townsperson's. An entry
   with a fixed name is that person from the first spawn.
-- **Limits.** A person at a post is on no town list: they have no stored life, no kin, take no part in errands and
-  hear no rumours. The game has no levels in its dungeon data, so the level is said in the data file and nowhere
-  else. Played by one player.
+- **Limits.** A person at a post is on no town list and takes no part in errands. The game has no levels in its
+  dungeon data, so the level is said in the data file and nowhere else. Played by one player.
+- **Small talk that fits.** A gesture that needs a shop (a counter, a bolt of cloth) is never drawn for a person at
+  a post, and the model is told there is no daylight, sky, weather or sea where they stand.
+
+### A life at a post
+
+A person at a post is never made a resident of a town, so the town builder does not see them. They get a life from
+a separate, smaller builder instead, and it is kept in two tables of its own.
+
+- **The list of posts.** The town list the shard sends may carry a second part: the posts, and for each the people
+  who stand there, with the town they come from and the town they are supplied from. The brain refuses the whole
+  document if any part of it is not as promised. A switch on the shard adds the second part; with it off the
+  document is byte for byte what it was.
+- **A stored life.** An age, the years at the post, that they were born in their home town and sleep at their post,
+  whether they are single, widowed or married with the spouse at home, and up to two named relatives who live in
+  that town. A person with a fixed past gets an age and the years only; nothing is added to a fixed past. A life is
+  written once and never rebuilt, because what has been told to a player stays told.
+- **One cousin in a town.** A separate, deliberate operator step gives a post one cousin: a real resident of the
+  person's home town who is not already someone's cousin. It is written once, in one transaction, and only while
+  the brain holds a confirmed town list for the running session; otherwise it writes nothing and says why. From
+  then on each of the two can speak of the other.
+- **News from home.** A person at a post hears no rumours where they stand. With the switch on, they are given the
+  news of the town that supplies them, with a sentence written by code that it is word from that town, heard at
+  second hand, and old by the time it arrives. No made-up story is offered to them.
+- **Switches.** One on the shard for the list, and one each in the brain for the life, the cousin, the operator
+  step and the news, all off by default. The way back is the switches; the stored rows stay.
+- **Limits.** A supply run into the dungeon is designed but not built. Played by one player.
 
 ## 13. Companions
 
@@ -914,11 +939,13 @@ Avallónë also tunes the game itself. Each rule is a setting in `AvalloneRules`
 - runic tools can roll the stronger Mondain's Legacy property strengths (off by default)
 - a pet that is released keeps the name its owner gave it
 - opening your own paperdoll is not held up by the wait between actions
+- more wildlife: extra animal-only spawn points for the empty land of the two old lands, as a data file loaded
+  once with the stock spawner import; a few of them hold a wandering healer
 
 ## 17. Testing and review
 
 - **Tests:** about 650 C# tests for the Avallónë code inside a content test suite of about 2,700, and about
-  1,200 brain tests. Privately there is also a byte-identical "golden" check that compares prompts with an earlier
+  1,270 brain tests. Privately there is also a byte-identical "golden" check that compares prompts with an earlier
   revision; it needs the private history, so it is not in the public copy.
 - **Model trials:** a harness replays fixed conversations against candidate models, measuring speed and
   checking persona, era and refusal behaviour, before any model change.

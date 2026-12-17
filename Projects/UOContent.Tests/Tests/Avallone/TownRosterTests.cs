@@ -363,4 +363,132 @@ public class TownRosterTests : IDisposable
         await TownRoster.TickForTests();
         Assert.Equal(TownRoster.Build().Hash, TownRoster.AckedHash);
     }
+
+    // ---- dungeon healers, piece 2: the list of posts ---------------------------------------------------------------
+
+    private static readonly Point3D Wild = new(5800, 300, 0); // outside Seatstown, in no town
+
+    private static Server.Avallone.AvalloneSpawns.Entry PostEntry(string supply = "Moonglow") => new()
+    {
+        Key = "test-post", Place = "Deceit", Level = 2, Where = "the second level of Deceit", HomeTown = "Moonglow",
+        SupplyTown = supply
+    };
+
+    private Tailor SpawnAtPost(Point3D at, Server.Avallone.AvalloneSpawns.Entry e, out IDisposable undo)
+    {
+        var sp = new Spawner(1, TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(10), 0, default, "Tailor") { Name = "Avallone: test-post" };
+        sp.MoveToWorld(at, Map.Felucca);
+        _made.Add(sp);
+        undo = Server.Avallone.AvalloneSpawns.PostForTests(sp.Name, e);
+        return SpawnTailor(sp, at);
+    }
+
+    private static JsonElement? FindPost(string content, Mobile m)
+    {
+        AiIdentity.TryGet(m, out var id);
+
+        if (!Doc(content).TryGetProperty("posts", out var posts))
+        {
+            return null;
+        }
+
+        foreach (var post in posts.EnumerateArray())
+        {
+            foreach (var p in post.GetProperty("people").EnumerateArray())
+            {
+                if (p.GetProperty("id").GetString() == id.ToString())
+                {
+                    return p;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    [Fact]
+    public void Posts_SwitchOff_TheDocumentHasNoSecondList_AndIsTheSameWithOrWithoutAPostPerson()
+    {
+        SpawnTailor(NewSpawner());
+        var before = TownRoster.Build();
+
+        var t = SpawnAtPost(Wild, PostEntry(), out var undo);
+        using (undo)
+        {
+            Assert.True(AiIdentity.TryGet(t, out _)); // seated, so only the switch keeps it off the document
+            var after = TownRoster.Build();
+            Assert.False(Doc(after.Content).TryGetProperty("posts", out _));
+            Assert.Equal(before.Content, after.Content);
+            Assert.Equal(before.Hash, after.Hash);
+        }
+    }
+
+    [Fact]
+    public void Posts_SwitchOn_APersonAtAPostIsListedApart_WithItsFacts_AndIsInNoTown()
+    {
+        var inTown = SpawnTailor(NewSpawner());
+        var t = SpawnAtPost(Wild, PostEntry(), out var undo);
+        using (undo)
+        using (Server.Avallone.AvalloneSpawns.PostsRosterForTests(true))
+        {
+            var (content, hash) = TownRoster.Build();
+            Assert.Equal(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(content))).ToLowerInvariant(), hash);
+
+            var p = FindPost(content, t);
+            Assert.NotNull(p);
+            Assert.Equal(t.Name, p.Value.GetProperty("name").GetString());
+            Assert.Equal("tailor", p.Value.GetProperty("role").GetString());
+            Assert.Equal(2, p.Value.GetProperty("level").GetInt32());
+            Assert.Equal("Moonglow", p.Value.GetProperty("home").GetString());
+            Assert.Equal("Moonglow", p.Value.GetProperty("supply").GetString());
+            Assert.False(p.Value.GetProperty("fixed").GetBoolean()); // no story in the entry: nothing is fixed
+            Assert.Null(Find(content, t));          // never in a town as well
+            Assert.NotNull(Find(content, inTown));  // the town person is where it always was
+            Assert.Null(FindPost(content, inTown));
+
+            var post = Doc(content).GetProperty("posts")[0];
+            Assert.Equal("Felucca", post.GetProperty("map").GetString());
+            Assert.Equal("Deceit", post.GetProperty("place").GetString());
+        }
+    }
+
+    [Fact]
+    public void Posts_SwitchOn_APersonStandingInATownStaysATownPerson_WhateverTheDataFileSays()
+    {
+        var t = SpawnAtPost(Spot, PostEntry(), out var undo);
+        using (undo)
+        using (Server.Avallone.AvalloneSpawns.PostsRosterForTests(true))
+        {
+            var content = TownRoster.Build().Content;
+            Assert.NotNull(Find(content, t));
+            Assert.Null(FindPost(content, t));
+            Assert.Equal(0, Doc(content).GetProperty("posts").GetArrayLength());
+        }
+    }
+
+    [Fact]
+    public void Posts_SwitchOn_AnEntryWithoutEveryPostFactIsNotAPost()
+    {
+        var t = SpawnAtPost(Wild, PostEntry(supply: null), out var undo);
+        using (undo)
+        using (Server.Avallone.AvalloneSpawns.PostsRosterForTests(true))
+        {
+            var content = TownRoster.Build().Content;
+            Assert.Null(FindPost(content, t));
+            Assert.Null(Find(content, t));
+        }
+
+        Assert.Null(Server.Avallone.AvalloneSpawns.PostListingOf(null));
+        Assert.Null(Server.Avallone.AvalloneSpawns.PostListingOf(new Server.Avallone.AvalloneSpawns.Entry { Key = "plain-townsperson" }));
+        var e = PostEntry();
+        e.Level = 0;
+        Assert.Null(Server.Avallone.AvalloneSpawns.PostListingOf(e));
+        e = PostEntry();
+        e.Place = "Deceit{2}";
+        Assert.Null(Server.Avallone.AvalloneSpawns.PostListingOf(e));
+        Assert.False(Server.Avallone.AvalloneSpawns.PostListingOf(PostEntry()).Fixed);
+        e = PostEntry();
+        e.Story = "She kept bees before she took this post.";
+        Assert.True(Server.Avallone.AvalloneSpawns.PostListingOf(e).Fixed);
+    }
 }

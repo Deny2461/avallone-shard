@@ -199,5 +199,88 @@ class RosterTests(unittest.TestCase):
         self.assertIsNotNone(r.usable(d["hash"]))
 
 
+def post_person(i, name="Bram", role="healer", sex="man", level=2, home="Moonglow", supply="Moonglow", fixed=False):
+    return {"id": pid(i), "name": name, "role": role, "sex": sex, "level": level, "home": home, "supply": supply,
+            "fixed": fixed}
+
+
+def doc2(towns, posts, **kw):
+    return doc(towns, content=json.dumps({"towns": towns, "posts": posts}, separators=(",", ":")), **kw)
+
+
+DECEIT = [{"map": "Trammel", "place": "Deceit", "people": [post_person(50), post_person(51, "Deb", sex="woman", level=3)]}]
+
+
+class PostListTests(unittest.TestCase):
+    """Dungeon healers piece 2: the second list. Towns must mean exactly what they meant before."""
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.led = memory.Ledger(os.path.join(self.dir.name, "m.db"))
+        self.logs = []
+        self.r = roster.Roster(self.led, log=lambda **kw: self.logs.append(kw))
+
+    def tearDown(self):
+        self.led.db.close()
+        self.led.rdb.close()
+        self.dir.cleanup()
+
+    def test_a_document_with_posts_is_held_and_the_towns_are_untouched(self):
+        plain = roster.parse_all(doc(BRITAIN)["content"], doc(BRITAIN)["hash"])
+        d = doc2(BRITAIN, DECEIT)
+        self.assertEqual(self.r.accept(d), (True, None))
+        h = self.r.usable(d["hash"])
+        self.assertEqual(h.towns, plain[0])                    # the same towns, the same people
+        self.assertEqual(h.by_id, plain[1])
+        self.assertIsNone(h.where(pid(50)))                    # a person at a post is in no town
+        self.assertEqual(h.people("Trammel", "Deceit"), ())    # and a post is not a town
+        self.assertEqual(h.post_of(pid(51))[:2], ("Trammel", "Deceit"))
+        self.assertEqual(h.post_of(pid(51))[2]["level"], 3)
+        self.assertIsNone(h.post_of(pid(1)))                   # a town person is at no post
+        self.assertEqual(roster.parse(d["content"], d["hash"]), plain[:2])   # the old call still gives the old answer
+
+    def test_a_towns_only_document_has_no_posts(self):
+        d = doc(BRITAIN)
+        self.assertEqual(self.r.accept(d), (True, None))
+        self.assertEqual((self.r.held().posts, self.r.held().post_by_id), ({}, {}))
+
+    def test_an_empty_second_list_is_accepted(self):
+        self.assertEqual(self.r.accept(doc2(BRITAIN, [])), (True, None))
+
+    def test_anything_odd_in_the_second_list_refuses_the_whole_document(self):
+        good = doc(BRITAIN)
+        self.assertEqual(self.r.accept(good), (True, None))
+        bad = [
+            [{"map": "Trammel", "place": "Deceit", "people": [dict(post_person(50), kind="resident")]}],     # extra field
+            [{"map": "Trammel", "place": "Deceit", "people": [{k: v for k, v in post_person(50).items() if k != "supply"}]}],
+            [{"map": "Trammel", "place": "Deceit", "people": [post_person(50, level=0)]}],
+            [{"map": "Trammel", "place": "Deceit", "people": [post_person(50, level=True)]}],
+            [{"map": "Trammel", "place": "Deceit", "people": [post_person(50, level=100)]}],
+            [{"map": "Trammel", "place": "Deceit", "people": [post_person(50, home="Moon{glow}")]}],
+            [{"map": "Trammel", "place": "Deceit", "people": [post_person(50, home=None)]}],
+            [{"map": "Trammel", "place": "Deceit", "people": [post_person(50, sex="other")]}],
+            [{"map": "Trammel", "place": "Deceit", "people": [post_person(50, fixed=1)]}],
+            [{"map": "Trammel", "place": "Deceit", "people": [post_person(50), post_person(50)]}],            # twice at posts
+            [{"map": "Trammel", "place": "Deceit", "people": [post_person(1)]}],                              # also in a town
+            [{"map": "Trammel", "place": "Deceit", "people": []}, {"map": "Trammel", "place": "Deceit", "people": []}],
+            [{"map": "Trammel", "town": "Deceit", "people": []}],
+            {"map": "Trammel"},
+        ]
+        for posts in bad:
+            ok, err = self.r.accept(doc2(BRITAIN, posts, rev=2))
+            self.assertFalse(ok, posts)
+            self.assertEqual(self.r.held_hash(), good["hash"])  # the held one is unchanged
+        with self.assertRaises(ValueError):                     # and no third key at the root
+            c = json.dumps({"towns": BRITAIN, "posts": [], "extra": []})
+            roster.parse_all(c, hashlib.sha256(c.encode()).hexdigest())
+
+    def test_a_held_document_with_posts_survives_a_restart(self):
+        d = doc2(BRITAIN, DECEIT)
+        self.r.accept(d)
+        again = roster.Roster(self.led)
+        self.assertEqual(again.held_hash(), d["hash"])
+        self.assertEqual(again.held().post_of(pid(50))[2]["name"], "Bram")
+
+
 if __name__ == "__main__":
     unittest.main()

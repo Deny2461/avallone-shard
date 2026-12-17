@@ -1,6 +1,6 @@
 {
   "version": "prof-b1-7",
-  "_about": "Profession and expertise, build 1. Skill values are in tenths, as the game stores them: 1000 = 100.0. the owner may edit words, groups, floors and shares; test_trades.py checks the shape.: true = named only when the character has no other trade (fighters carry Healing). Left out on purpose (the owner, 2026-12-10): Stealing, Begging, Poisoning, Wrestling (mages carry it for defence), Ninjitsu (a secret trade).",
+  "_about": "Profession and expertise, build 1. Skill values are in tenths, as the game stores them: 1000 = 100.0. the owner may edit words, groups, floors and shares; test_trades.py checks the shape. The alone flag set to true means named only when the character has no other trade (fighters carry Healing). Left out on purpose (the owner, 2026-12-10): Stealing, Begging, Poisoning, Wrestling (mages carry it for defence), Ninjitsu (a secret trade).",
   "floor": 500,
   "second_floor": 800,
   "max_trades": 2,

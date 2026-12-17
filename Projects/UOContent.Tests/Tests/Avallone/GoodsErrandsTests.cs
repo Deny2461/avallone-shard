@@ -1040,11 +1040,28 @@ public class GoodsErrandsTests : IDisposable
     }
 
     [Fact]
+    public void TheHintIsOneOfFiveApprovedLines_DrawnEachTime()
+    {
+        Assert.Equal(5, Errands.GoodsHints.Length);
+        Assert.Equal(5, new HashSet<string>(Errands.GoodsHints).Count);
+
+        for (var i = 0; i < Errands.GoodsHints.Length; i++)
+        {
+            Errands.RoundTripForTests();                                      // "today" forgotten
+            _dice.Clear();
+            _dice.Enqueue(0);                                                 // the roll won
+            _dice.Enqueue(i);                                                 // which line
+            Assert.Equal(Errands.GoodsHints[i], Errands.AfterPlainReply(_npc, _p));
+        }
+    }
+
+    [Fact]
     public async Task TheHintIsSaidNowAndThenOnceADayByAGoodsTradeWhileOrdersAreOnOffer()
     {
         _dice.Enqueue(5);
         Assert.Null(Errands.AfterPlainReply(_npc, _p));                       // the roll lost
         _dice.Enqueue(0);
+        _dice.Enqueue(0);                                                     // which of the five approved hints: the first
         Assert.Equal("They say a tradesman remembers who kept his shelves full.", Errands.AfterPlainReply(_npc, _p));
         _dice.Enqueue(0);
         Assert.Null(Errands.AfterPlainReply(_npc, _p));                       // once a day for each character

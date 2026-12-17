@@ -36,6 +36,14 @@ def describe(ask):
     return {"where": where, "home": home, "story": story, "company": company}
 
 
+def at_post(raw):
+    """True when the request carries a valid post. Never raises."""
+    try:
+        return bool(describe(raw))
+    except Exception:
+        return False
+
+
 def lines(post):
     """The block added to the persona for a person at a post. "" for nothing."""
     if not post:
@@ -43,7 +51,12 @@ def lines(post):
     out = [f"Your post: you live and work on {post['where']}. When you say \"here\", you mean that place and no other. "
            "It is a dungeon, not a town: there are no shops, inns, streets or houses here, only your post and whoever "
            "comes through alive or dead. There are no guards here either: never send anyone to a guard. Never say "
-           "which level or which dungeon this is in any other words than those."]
+           "which level or which dungeon this is in any other words than those.",
+           # First dev play of piece 2 (2026-12-15): asked how she was, one spoke of herbs drying in the light and
+           # another of ships out at sea - town small talk, said underground.
+           "You are deep underground: there is no daylight, sky, weather or sea here, and you keep no shop and no "
+           "counter. When you make small talk or say how your day is, it is about this place and your work here, in "
+           "your own words - a different small thing each time, never the same remark twice."]
     if post.get("company"):
         out.append(f"What shares this place with you: {post['company']}. They leave you alone, but they are deadly to anyone else who comes here. Speak of them when it fits "
                    "- a dry word about your company, or what a traveller should expect to meet here - and name no "

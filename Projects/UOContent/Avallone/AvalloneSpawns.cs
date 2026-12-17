@@ -54,6 +54,9 @@ public static class AvalloneSpawns
         // Who shares the place with the person - the creatures of that level, in a few plain words written by us
         // (the owner, chat, 2026-12-14: the healers should give an idea of what lives in their dungeon).
         public string Company { get; set; }
+
+        // Piece 2: the town the post is supplied from - where its news comes from, late, with the supplies.
+        public string SupplyTown { get; set; }
     }
 
     private static readonly Dictionary<string, Entry> _posts = new(StringComparer.Ordinal); // by spawner name
@@ -87,8 +90,42 @@ public static class AvalloneSpawns
 
     public static bool PostsEnabled { get; private set; }
 
-    public static void Configure() =>
+    // Piece 2: are the people at posts listed, in a list of their own, in the document the town list sends?
+    public static bool PostsRoster { get; private set; }
+
+    public static void Configure()
+    {
         PostsEnabled = ServerConfiguration.GetOrUpdateSetting("avallone.ai.posts", false);
+        PostsRoster = ServerConfiguration.GetOrUpdateSetting("avallone.ai.posts.roster", false);
+    }
+
+    // What the list of posts says about one post. Null unless EVERY fact is there and plain: an entry of the data file
+    // is not a post just because it is in the file (ordinary townsfolk are made from it too - Codex Dungeon Healers 3,
+    // note 4). The brain refuses a document whole, so a post that cannot be carried is left off, never sent half.
+    // Fixed: the owner has fixed this person's past (the entry has a story), so nothing may be generated beside it.
+    public sealed record PostListing(string Place, int Level, string Home, string Supply, bool Fixed);
+
+    public static PostListing PostListingOf(Entry e) =>
+        e != null && e.Level is >= 1 and <= 99 &&
+        !string.IsNullOrEmpty(e.Place) && _plainName.IsMatch(e.Place) &&
+        !string.IsNullOrEmpty(e.Where) && _plainWhere.IsMatch(e.Where) &&
+        !string.IsNullOrEmpty(e.HomeTown) && _plainName.IsMatch(e.HomeTown) &&
+        !string.IsNullOrEmpty(e.SupplyTown) && _plainName.IsMatch(e.SupplyTown)
+            ? new PostListing(e.Place, e.Level, e.HomeTown, e.SupplyTown, !string.IsNullOrEmpty(e.Story))
+            : null;
+
+    internal static IDisposable PostForTests(string spawnerName, Entry e)
+    {
+        _posts[spawnerName] = e;
+        return new Restore(() => _posts.Remove(spawnerName));
+    }
+
+    internal static IDisposable PostsRosterForTests(bool on)
+    {
+        var was = PostsRoster;
+        PostsRoster = on;
+        return new Restore(() => PostsRoster = was);
+    }
 
     // What a townsperson at a post tells the brain about its post, or null: no post, the switch off, or a "where" that
     // is not plain words. A home town or story that is not plain is left out rather than sent (the brain checks again).

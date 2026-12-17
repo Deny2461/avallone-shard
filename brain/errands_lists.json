@@ -117,9 +117,13 @@
     {"key": "opening.introduce.1", "text": "Say, there is someone you ought to meet. Shall I tell you of them?"},
     {"key": "opening.goods.1", "text": "Say, would you have time for a job? I am short of stock."}
   ],
-  "remarks_approved": "the owner, chat, 2026-11-24 - Projects/Avallone-Goods-Errand-Design.md section 8: the hint and the known-supplier greeting",
+  "remarks_approved": "the owner, chat, 2026-11-24 - the goods errand design, section 8: the hint and the known-supplier greeting; hints 2 to 5: the owner, chat, 2026-12-15 (all five as listed)",
   "remarks": [
     {"key": "remark.hint.1", "text": "They say a tradesman remembers who kept his shelves full."},
+    {"key": "remark.hint.2", "text": "Folk in trade have long memories for those who bring them stock."},
+    {"key": "remark.hint.3", "text": "Bring a craftsman what he needs and he will not forget your face."},
+    {"key": "remark.hint.4", "text": "An empty shelf earns nothing. Whoever fills one is well thought of."},
+    {"key": "remark.hint.5", "text": "A shop is only as good as what comes in at the back door, so they say."},
     {"key": "remark.greeting.1", "text": "You have brought me goods before, and I have not forgotten it."}
   ],
   "thanks": [

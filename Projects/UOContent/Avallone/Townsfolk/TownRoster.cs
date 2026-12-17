@@ -127,6 +127,12 @@ public static class TownRoster
 
     private sealed record Person(string Id, string Name, string Role, string Sex, string Kind, Point3D? Home);
 
+    // Piece 2 of the dungeon healers: a person at a post - a place that is not a town. Listed apart from the towns,
+    // so nothing that reads the towns ever sees them.
+    internal sealed record PostPerson(
+        string Id, string Name, string Role, string Sex, int Level, string Home, string Supply, bool Fixed
+    );
+
     // Hand-placed townsfolk and the named NPCs (a handful): found by a scan at most once a minute. Membership can lag by
     // that minute - a new hand-placed NPC is absent until then, which says less, never more. Everything ABOUT a listed
     // NPC is read live at Build.
@@ -168,9 +174,27 @@ public static class TownRoster
             )
         );
 
+        // The second list exists only with its switch on. Off, the document is byte for byte the towns-only one.
+        var posts = AvalloneSpawns.PostsRoster
+            ? new SortedDictionary<(string Map, string Place), SortedDictionary<string, PostPerson>>(
+                Comparer<(string Map, string Place)>.Create(
+                    (a, b) =>
+                    {
+                        var c = string.CompareOrdinal(a.Map, b.Map);
+                        return c != 0 ? c : string.CompareOrdinal(a.Place, b.Place);
+                    }
+                )
+            )
+            : null;
+
         foreach (var (m, _) in Seats.OccupiedForRoster())
         {
             Add(towns, m, "resident");
+
+            if (posts != null)
+            {
+                AddPost(posts, m);
+            }
         }
 
         foreach (var bc in Others())
@@ -223,11 +247,100 @@ public static class TownRoster
             }
 
             w.WriteEndArray();
+
+            if (posts != null)
+            {
+                WritePosts(w, posts);
+            }
+
             w.WriteEndObject();
         }
 
         var bytes = ms.ToArray();
         return (Encoding.UTF8.GetString(bytes), Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant());
+    }
+
+    internal static void WritePosts(
+        Utf8JsonWriter w, SortedDictionary<(string Map, string Place), SortedDictionary<string, PostPerson>> posts
+    )
+    {
+        w.WriteStartArray("posts");
+
+        foreach (var ((map, place), people) in posts)
+        {
+            w.WriteStartObject();
+            w.WriteString("map", map);
+            w.WriteString("place", place);
+            w.WriteStartArray("people");
+
+            foreach (var p in people.Values)
+            {
+                w.WriteStartObject();
+                w.WriteString("id", p.Id);
+                w.WriteString("name", p.Name);
+                w.WriteString("role", p.Role);
+                w.WriteString("sex", p.Sex);
+                w.WriteNumber("level", p.Level);
+                w.WriteString("home", p.Home);
+                w.WriteString("supply", p.Supply);
+                w.WriteBoolean("fixed", p.Fixed);
+                w.WriteEndObject();
+            }
+
+            w.WriteEndArray();
+            w.WriteEndObject();
+        }
+
+        w.WriteEndArray();
+    }
+
+    // A seated townsperson who stands in NO town and whose spawner entry carries every post fact. A person in a town is
+    // a town person whatever the data file says, so the two lists can never hold the same id.
+    private static void AddPost(
+        SortedDictionary<(string Map, string Place), SortedDictionary<string, PostPerson>> posts, Mobile m
+    )
+    {
+        if (m is not BaseCreature bc || bc.Deleted || bc.Map == null || bc.Map == Map.Internal)
+        {
+            return;
+        }
+
+        var hasHome = bc.Home != Point3D.Zero;
+        var map = hasHome && bc.HomeMap != null && bc.HomeMap != Map.Internal ? bc.HomeMap : bc.Map;
+
+        if (TownsfolkCensus.TownAt(map, hasHome ? bc.Home : bc.Location) != null)
+        {
+            return;
+        }
+
+        var listing = AvalloneSpawns.PostListingOf(AvalloneSpawns.PostOf(bc));
+
+        if (listing == null || !AiIdentity.TryGet(bc, out var id) || id == Guid.Empty)
+        {
+            return;
+        }
+
+        var role = TownsfolkTalk.RoleOf(bc);
+
+        if (bc.Name == null || !_plain.IsMatch(bc.Name) || !_plain.IsMatch(role))
+        {
+            if (_warned.Add(bc.Serial))
+            {
+                logger.Warning("Roster: {Name} ({Serial}) is left off the list of posts - a name or role the list cannot carry", bc.Name, bc.Serial);
+            }
+
+            return;
+        }
+
+        if (!posts.TryGetValue((map.Name, listing.Place), out var people))
+        {
+            posts[(map.Name, listing.Place)] = people = new SortedDictionary<string, PostPerson>(StringComparer.Ordinal);
+        }
+
+        people[id.ToString()] = new PostPerson(
+            id.ToString(), bc.Name, role, bc.Female ? "woman" : "man", listing.Level, listing.Home, listing.Supply,
+            listing.Fixed
+        );
     }
 
     private static void Add(

@@ -377,7 +377,10 @@ _conv, _npc_act = {}, {}
 _act_lock = threading.Lock()
 
 
-def pick_action(m, npc, subject, persona_key="", rng=None, now=None):
+SHOP_PROPS = ("counter", "cloth")
+
+
+def pick_action(m, npc, subject, persona_key="", rng=None, now=None, at_post=False):
     """A bracketed action for this reply, or "". Rare: once per conversation (NPC x character; a gap of
     conversation_idle_s ends one) and at most once per npc_gap_s for this NPC across everyone; a chance per reply.
     Named NPCs use their own habit (Codex idea 3), the rest a prop-free pool. Nothing is committed here."""
@@ -397,6 +400,8 @@ def pick_action(m, npc, subject, persona_key="", rng=None, now=None):
         return ""
     habit = (cfg()["personas"].get(str(persona_key or "").lower()) or {}).get("habit") or {}
     pool = habit.get(m["band"]) or cfg()["actions"].get(m["band"]) or []
+    if at_post:   # a person at a post in a dungeon has no shop: none of the gestures that need a counter or a cloth
+        pool = [x for x in pool if not any(w in x for w in SHOP_PROPS)]
     return rng.choice(pool) if pool else ""
 
 

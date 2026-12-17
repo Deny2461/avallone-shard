@@ -46,7 +46,8 @@ class Lists(unittest.TestCase):
         # the goods hint and the known-supplier greeting (approved by the owner 2026-11-24): one constant each, beside the goods code
         with open(os.path.join(os.path.dirname(cs), "ErrandGoods.cs"), encoding="utf-8") as fh:
             goods_source = fh.read()
-        names = {"remark.hint.1": "GoodsHint", "remark.greeting.1": "GoodsGreeting"}
+        names = {"remark.hint.1": "GoodsHint", "remark.greeting.1": "GoodsGreeting",
+                 **{f"remark.hint.{i}": f"GoodsHint{i}" for i in range(2, 6)}}   # five hints (the owner, 2026-12-15)
         self.assertEqual(sorted(r["key"] for r in D["remarks"]), sorted(names))
         for r in D["remarks"]:
             self.assertIn(names[r["key"]] + ' = "' + r["text"] + '";', goods_source)

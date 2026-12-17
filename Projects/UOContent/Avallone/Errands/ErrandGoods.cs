@@ -96,6 +96,14 @@ public partial class Errands
     // "Once a day" is kept in memory only: after a restart either may be said once more that day.
     // ================================================================================================================
     internal const string GoodsHint = "They say a tradesman remembers who kept his shelves full.";
+    internal const string GoodsHint2 = "Folk in trade have long memories for those who bring them stock.";
+    internal const string GoodsHint3 = "Bring a craftsman what he needs and he will not forget your face.";
+    internal const string GoodsHint4 = "An empty shelf earns nothing. Whoever fills one is well thought of.";
+    internal const string GoodsHint5 = "A shop is only as good as what comes in at the back door, so they say.";
+
+    // One fixed hint felt robotic in play; five approved lines, one drawn each time (the owner, chat, 2026-12-15, all five
+    // as listed to him in chat). The same five stand in brain/errands_lists.json as remark.hint.1 to 5.
+    internal static readonly string[] GoodsHints = [GoodsHint, GoodsHint2, GoodsHint3, GoodsHint4, GoodsHint5];
     internal const string GoodsGreeting = "You have brought me goods before, and I have not forgotten it.";
 
     public static int GoodsHintOneIn { get; private set; } = 12; // avallone.errands.goodsHintOneIn; 0 = never
@@ -132,14 +140,21 @@ public partial class Errands
 
         if (!CanOffer || !GoodsUsable || GoodsHintOneIn < 1 || GoodsCatalog.TradeFor(Role(npc)) == null ||
             HasOpenWith(character, npcId) || _hintedOn.TryGetValue(character, out var hinted) && hinted == day ||
-            !Sayable(GoodsHint) || Dice(GoodsHintOneIn) != 0)
+            Dice(GoodsHintOneIn) != 0)
+        {
+            return null;
+        }
+
+        var hint = GoodsHints[Dice(GoodsHints.Length)];
+
+        if (!Sayable(hint))
         {
             return null;
         }
 
         _hintedOn[character] = day;
-        npc.Say(GoodsHint);
-        return GoodsHint;
+        npc.Say(hint);
+        return hint;
     }
 
     private static void ForgetRemarks(Guid character)

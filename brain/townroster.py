@@ -35,11 +35,14 @@ COORD = 16384
 
 class Held:
     """One accepted roster. Never changed after it is made: a turn reads it whole or not at all."""
-    __slots__ = ("hash", "epoch", "rev", "towns", "by_id", "accepted_utc", "content")
+    __slots__ = ("hash", "epoch", "rev", "towns", "by_id", "accepted_utc", "content", "posts", "post_by_id")
 
-    def __init__(self, hash_, epoch, rev, towns, by_id, accepted_utc, content):
+    def __init__(self, hash_, epoch, rev, towns, by_id, accepted_utc, content, posts=None, post_by_id=None):
         self.hash, self.epoch, self.rev, self.towns, self.by_id = hash_, epoch, rev, towns, by_id
         self.accepted_utc, self.content = accepted_utc, content
+        # Dungeon healers piece 2: people at a POST (a place that is not a town) are held apart. `towns`, `by_id`,
+        # people() and where() mean exactly what they always did - a person at a post is in none of them.
+        self.posts, self.post_by_id = posts or {}, post_by_id or {}
 
     def people(self, map_, town):
         """The people of one town key, or () - a town absent from the document is empty."""
@@ -49,9 +52,63 @@ class Held:
         """(map, town, person) for an id, or None - an NPC absent from the document is absent."""
         return self.by_id.get(str(npc_id or "").lower())
 
+    def post_of(self, npc_id):
+        """(map, place, person) for a person at a post, or None. Never a town person."""
+        return self.post_by_id.get(str(npc_id or "").lower())
+
+
+MAX_LEVEL = 99
+POST_FIELDS = {"id", "name", "role", "sex", "level", "home", "supply", "fixed"}
+
 
 def parse(content, hash_):
-    """(towns, by_id) from a content string, or raise ValueError with the reason. Checks the WHOLE document."""
+    """(towns, by_id) from a content string, or raise ValueError with the reason. Checks the WHOLE document, the list
+    of posts included when there is one."""
+    return parse_all(content, hash_)[:2]
+
+
+def _posts(doc, by_id, total):
+    """The second list: {(map, place): people}, {id: (map, place, person)}. Every field is required and checked; an
+    id may stand in ONE list only, towns and posts together."""
+    posts, post_by_id = {}, {}
+    if not isinstance(doc, list):
+        raise ValueError("posts must be a list")
+    if len(doc) > MAX_TOWNS:
+        raise ValueError("too many posts")
+    for t in doc:
+        if not isinstance(t, dict) or set(t) != {"map", "place", "people"} or not isinstance(t["people"], list):
+            raise ValueError("a post must be {map, place, people}")
+        map_, place = t["map"], t["place"]
+        if not isinstance(map_, str) or not MAP.match(map_) or not isinstance(place, str) or not PLAIN.match(place):
+            raise ValueError("bad map or place name")
+        if (map_, place) in posts:
+            raise ValueError(f"post listed twice: {map_}/{place}")
+        people = []
+        for p in t["people"]:
+            total += 1
+            if total > MAX_PEOPLE:
+                raise ValueError("too many people")
+            if not isinstance(p, dict) or set(p) != POST_FIELDS:
+                raise ValueError("a person at a post must be {id, name, role, sex, level, home, supply, fixed}")
+            pid = p["id"]
+            if not isinstance(pid, str) or not UUID.match(pid):
+                raise ValueError("bad id")
+            if pid in by_id or pid in post_by_id:
+                raise ValueError(f"id listed twice: {pid}")
+            if not all(isinstance(p[k], str) and PLAIN.match(p[k]) for k in ("name", "role", "home", "supply")):
+                raise ValueError(f"bad name, role, home or supply for {pid}")
+            if (p["sex"] not in SEXES or type(p["level"]) is not int or not 1 <= p["level"] <= MAX_LEVEL
+                    or type(p["fixed"]) is not bool):
+                raise ValueError(f"unknown sex, bad level or bad fixed flag for {pid}")
+            person = {k: p[k] for k in sorted(POST_FIELDS)}
+            people.append(person)
+            post_by_id[pid] = (map_, place, person)
+        posts[(map_, place)] = tuple(people)
+    return posts, post_by_id
+
+
+def parse_all(content, hash_):
+    """(towns, by_id, posts, post_by_id). The document is {"towns": [...]} or {"towns": [...], "posts": [...]}."""
     if not isinstance(content, str) or not isinstance(hash_, str) or not HASH.match(hash_):
         raise ValueError("content and a lower-case hex SHA-256 hash are required")
     raw = content.encode("utf-8")
@@ -63,8 +120,8 @@ def parse(content, hash_):
         doc = json.loads(content)
     except ValueError:
         raise ValueError("content is not JSON") from None
-    if not isinstance(doc, dict) or set(doc) != {"towns"} or not isinstance(doc["towns"], list):
-        raise ValueError("content must be {\"towns\": [...]}")
+    if not isinstance(doc, dict) or set(doc) not in ({"towns"}, {"towns", "posts"}) or not isinstance(doc["towns"], list):
+        raise ValueError("content must be {\"towns\": [...]} with or without \"posts\": [...]")
     if len(doc["towns"]) > MAX_TOWNS:
         raise ValueError("too many towns")
     towns, by_id, total = {}, {}, 0
@@ -102,7 +159,8 @@ def parse(content, hash_):
             people.append(person)
             by_id[pid] = (map_, town, person)
         towns[(map_, town)] = tuple(people)
-    return towns, by_id
+    posts, post_by_id = _posts(doc["posts"], by_id, total) if "posts" in doc else ({}, {})
+    return towns, by_id, posts, post_by_id
 
 
 class Roster:
@@ -118,8 +176,8 @@ class Roster:
             row = ledger.db.execute("SELECT hash, epoch, rev, content, accepted_utc FROM roster_held WHERE one = 1").fetchone()
             if row is not None:
                 try:   # the stored copy is checked like a new one: a damaged row is simply not held
-                    towns, by_id = parse(row[3], row[0])
-                    self._held = Held(row[0], row[1], row[2], towns, by_id, row[4], row[3])
+                    towns, by_id, posts, post_by_id = parse_all(row[3], row[0])
+                    self._held = Held(row[0], row[1], row[2], towns, by_id, row[4], row[3], posts, post_by_id)
                 except ValueError as e:
                     if log:
                         log(event="roster", op="load", outcome="discarded", error=str(e))
@@ -151,13 +209,13 @@ class Roster:
             if cur is not None and isinstance(hash_, str) and hash_ == cur.hash and isinstance(doc.get("content"), str) \
                     and doc["content"] == cur.content:
                 return True, None   # the same document again (a lost acknowledgement): nothing changes
-            towns, by_id = parse(doc.get("content"), hash_)
+            towns, by_id, posts, post_by_id = parse_all(doc.get("content"), hash_)
         except ValueError as e:
             if self._log:
                 self._log(event="roster", op="accept", outcome="refused", error=str(e))
             return False, str(e)
         stamp = (now or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ")
-        new = Held(hash_, epoch, rev, towns, by_id, stamp, doc["content"])
+        new = Held(hash_, epoch, rev, towns, by_id, stamp, doc["content"], posts, post_by_id)
         with self._swap:
             if self._ledger is not None:
                 with self._ledger.lock:
@@ -172,5 +230,5 @@ class Roster:
             self._held = new
         if self._log:
             self._log(event="roster", op="accept", outcome="held", epoch=epoch, rev=rev, hash=hash_[:12],
-                      towns=len(towns), people=len(by_id))
+                      towns=len(towns), people=len(by_id), posts=len(posts), at_posts=len(post_by_id))
         return True, None
