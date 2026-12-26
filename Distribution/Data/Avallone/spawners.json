@@ -1871,6 +1871,26 @@
     "note": "Second healer at the Cove healer shop (the owner, chat, 2026-10-20)."
   },
   {
+    "key": "cove-bank-trammel",
+    "type": "Banker",
+    "map": "Trammel",
+    "x": 2227,
+    "y": 1199,
+    "z": 0,
+    "walkingRange": 2,
+    "note": "A banker for Cove, in the brick building that looks like a bank - stock Cove has none (the owner, chat, 2026-12-19: put the banker at 2227 1199). the owner adjusts in game with [move if needed."
+  },
+  {
+    "key": "cove-bank-felucca",
+    "type": "Banker",
+    "map": "Felucca",
+    "x": 2227,
+    "y": 1199,
+    "z": 0,
+    "walkingRange": 2,
+    "note": "Same, on Felucca, as the other town additions are made on both maps."
+  },
+  {
     "key": "heal-town-britain-felucca",
     "type": "Healer",
     "map": "Felucca",

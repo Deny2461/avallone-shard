@@ -334,5 +334,23 @@ class KindFollowsDelivery(Handler):
         self.assertNotIn("kind", out)
 
 
+class NoBracketsAloud(unittest.TestCase):
+    """Bug #1: an animal without a name of its own was spoken of as "that {nightmare}"."""
+
+    def test_the_bracket_rule_is_given_only_when_an_animal_has_a_name_token(self):
+        plain = party.parse({"party": {"pets": [{"species": "a nightmare", "ridden": True}], "nudge": True}})
+        self.assertNotIn("curly", party.block(plain, "pet"))
+        named = party.parse({"party": {"pets": [{"species": "a nightmare", "label": "Bess"}], "nudge": True}})
+        self.assertIn("curly", party.block(named, "pet"))
+        self.assertIn("{PET1}", party.block(named, "pet"))
+
+    def test_a_kind_of_animal_in_brackets_is_said_without_them(self):
+        p = party.parse({"party": {"pets": [{"species": "a nightmare"}, {"species": "a horse", "label": "Bess"}]}})
+        self.assertEqual(party.bind("That {nightmare} looks fierce.", p), "That nightmare looks fierce.")
+        self.assertEqual(party.bind("A {Nightmare}, and {PET1} too!", p), "A Nightmare, and Bess too!")
+        self.assertEqual(party.bind("They say {HERO} did it.", p), "They say {HERO} did it.")   # not ours: left alone
+        self.assertEqual(party.bind("No brackets here.", p), "No brackets here.")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

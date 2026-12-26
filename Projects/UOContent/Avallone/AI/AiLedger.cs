@@ -92,6 +92,10 @@ public class AiLedger : GenericPersistence
     // not accept the kind is KEPT, in order.
     public static bool ErrandsIngest { get; private set; }
 
+    // Supply runs: the same, for a completion whose route is "supply". A brain that takes errand_done but does not know
+    // the route would store it as set aside, for good, and stop every errand (Codex "Dungeon Healers 3" F01).
+    public static bool ErrandsSupplyIngest { get; private set; }
+
     // Errands build 1: told (event id, reason) when a capable brain set a completion aside, or refused an errand row.
     // The errand module raises its fault on it. The memory queue is never held up by either.
     public static Action<string, string> ErrandFault { get; set; }
@@ -223,6 +227,7 @@ public class AiLedger : GenericPersistence
         CorrectionsIngest = false;
         HeardIngest = false;
         ErrandsIngest = false;
+        ErrandsSupplyIngest = false;
         TopicsHeld = 0;
     }
 
@@ -230,6 +235,7 @@ public class AiLedger : GenericPersistence
     internal static void SetCorrectionsIngestForTests(bool on) => CorrectionsIngest = on;
     internal static void SetHeardIngestForTests(bool on) => HeardIngest = on;
     internal static void SetErrandsIngestForTests(bool on) => ErrandsIngest = on;
+    internal static void SetErrandsSupplyIngestForTests(bool on) => ErrandsSupplyIngest = on;
 
     // Tests only: a reconciled, live ledger without a brain.
     internal static void SetLiveForTests()
@@ -239,19 +245,23 @@ public class AiLedger : GenericPersistence
     }
 
     // Which brain capability a queued row needs before it may be sent: 0 none, 1 talked-with topics, 2 corrections,
-    // 3 story-heard records (Step 2e), 4 completed errands (errands build 1).
+    // 3 story-heard records (Step 2e), 4 completed errands (errands build 1), 5 a completed supply run.
     internal static int Need(LedgerEvent e) =>
-        CarriesTopics(e) ? 1 : e.Kind == "rumour_corrected" ? 2 : e.Kind == "rumour_heard" ? 3 : e.Kind == "errand_done" ? 4 : 0;
+        CarriesTopics(e) ? 1 : e.Kind == "rumour_corrected" ? 2 : e.Kind == "rumour_heard" ? 3 : e.Kind == "errand_done" ? IsSupply(e) ? 5 : 4 : 0;
+
+    private static bool IsSupply(LedgerEvent e) =>
+        e.FactsJson != null && e.FactsJson.Contains("\"route\":\"supply\"", StringComparison.Ordinal);
 
     // Step 2e (Codex design R3 Q1): one place says whether a capability is confirmed - the old two-way expression
     // (need == 1 ? topics : corrections) cannot be extended to a third kind.
-    internal static bool Confirmed(int need, bool topics, bool corrections, bool heard, bool errands = false) => need switch
+    internal static bool Confirmed(int need, bool topics, bool corrections, bool heard, bool errands = false, bool supply = false) => need switch
     {
         0 => true,
         1 => topics,
         2 => corrections,
         3 => heard,
         4 => errands,
+        5 => errands && supply,
         _ => false
     };
 
@@ -266,7 +276,7 @@ public class AiLedger : GenericPersistence
     // the two kinds of special row (each is judged by its own answer).
     internal static int SendableCount(
         System.Collections.Generic.IReadOnlyList<LedgerEvent> outbox, int batchSize, bool topicsIngest, bool correctionsIngest = false,
-        bool heardIngest = false, bool errandsIngest = false
+        bool heardIngest = false, bool errandsIngest = false, bool supplyIngest = false
     )
     {
         var n = Math.Min(batchSize, outbox.Count);
@@ -274,7 +284,7 @@ public class AiLedger : GenericPersistence
         for (var i = 0; i < n; i++)
         {
             var need = Need(outbox[i]);
-            if (!Confirmed(need, topicsIngest, correctionsIngest, heardIngest, errandsIngest))
+            if (!Confirmed(need, topicsIngest, correctionsIngest, heardIngest, errandsIngest, supplyIngest))
             {
                 return i; // held: nothing goes out past it
             }
@@ -410,12 +420,12 @@ public class AiLedger : GenericPersistence
 
     private sealed record ReconcileReply(
         bool Ok, string Verdict, int RolledBack, string Reason, string Error, int TalkedWithTopics = 0, int RumourCorrected = 0,
-        int RumourHeard = 0, int Errands = 0
+        int RumourHeard = 0, int Errands = 0, int ErrandsSupply = 0
     );
 
     private sealed record IngestReply(
         bool Ok, string[] Acked, string[] Rejected, string Error, int TalkedWithTopics = 0, int RumourCorrected = 0,
-        int RumourHeard = 0, int Errands = 0, string[] ErrandSetAside = null
+        int RumourHeard = 0, int Errands = 0, string[] ErrandSetAside = null, int ErrandsSupply = 0
     );
 
     // Awaits resume on the game thread (ModernUO's EventLoopContext), so state is only touched there.
@@ -447,6 +457,7 @@ public class AiLedger : GenericPersistence
             CorrectionsIngest = reply.RumourCorrected == 1;
             HeardIngest = reply.RumourHeard == 1;
             ErrandsIngest = reply.Errands == 1;
+            ErrandsSupplyIngest = reply.ErrandsSupply == 1;
 
             if (reply.Verdict == "conflict")
             {
@@ -476,13 +487,19 @@ public class AiLedger : GenericPersistence
         }
     }
 
+    internal const string SupplyEventsPath = "v1/memory/events_supply";
+
+    // For the rollback fence (runbook): supply completions not yet recorded by the brain. Must be 0 before an older
+    // shard program is put back, or that program would send them by the old address.
+    public static int SupplyQueued => _outbox.FindAll(e => Need(e) == 5).Count;
+
     private static async Task SendAsync()
     {
         try
         {
             // Step 2: a row that carries topics goes only to an ingest that has confirmed it understands them. With
             // none sendable the batch is empty - that still asks the brain, and its answer re-reads the capability.
-            var take = SendableCount(_outbox, BatchSize, TopicsIngest, CorrectionsIngest, HeardIngest, ErrandsIngest);
+            var take = SendableCount(_outbox, BatchSize, TopicsIngest, CorrectionsIngest, HeardIngest, ErrandsIngest, ErrandsSupplyIngest);
             var batch = _outbox.GetRange(0, take);
             var events = batch.ConvertAll(e => new
             {
@@ -497,7 +514,13 @@ public class AiLedger : GenericPersistence
                 schema = SchemaVersion
             });
 
-            var response = await _http.PostAsJsonAsync("v1/memory/events", new { events });
+            // Codex Dungeon Healers 5 (H5-F01): a batch holding a supply run's completion goes to its own address. A brain
+            // from before supply runs has no such address and answers "not found" WITHOUT reading a row, so a brain
+            // replaced or rolled back after it last said "supply runs: yes" can never store the completion as set aside
+            // for good. The failed send clears every capability (Backoff); the row is kept and held, and the next empty
+            // batch asks the brain again.
+            var path = batch.Exists(e => Need(e) == 5) ? SupplyEventsPath : "v1/memory/events";
+            var response = await _http.PostAsJsonAsync(path, new { events });
             var reply = await response.Content.ReadFromJsonAsync<IngestReply>(_json);
 
             if (reply is not { Ok: true })
@@ -514,13 +537,14 @@ public class AiLedger : GenericPersistence
             var confirmsCorrections = reply.RumourCorrected == 1;
             var confirmsHeard = reply.RumourHeard == 1;
             var confirmsErrands = reply.Errands == 1;
+            var confirmsSupply = reply.ErrandsSupply == 1;
             var done = new HashSet<string>(reply.Acked ?? []);
             var kept = 0;
             foreach (var id in reply.Rejected ?? [])
             {
                 var row = batch.Find(e => e.EventId == id);
                 var need = row == null ? 0 : Need(row);
-                if (need != 0 && !Confirmed(need, confirms, confirmsCorrections, confirmsHeard, confirmsErrands))
+                if (need != 0 && !Confirmed(need, confirms, confirmsCorrections, confirmsHeard, confirmsErrands, confirmsSupply))
                 {
                     kept++;
                     continue;
@@ -528,7 +552,7 @@ public class AiLedger : GenericPersistence
 
                 done.Add(id);
                 logger.Warning("Avallone memory: brain rejected event {EventId}", id);
-                if (need == 4)
+                if (need is 4 or 5)
                 {
                     // Errands build 1 (design v5 3.8): refused by a capable brain - different contents under a stored
                     // identity, or a damaged receipt. Dropped as every refused row is; the errand module stops.
@@ -553,6 +577,7 @@ public class AiLedger : GenericPersistence
             CorrectionsIngest = confirmsCorrections;
             HeardIngest = confirmsHeard;
             ErrandsIngest = confirmsErrands;
+            ErrandsSupplyIngest = confirmsSupply;
             if (kept > 0)
             {
                 logger.Warning(
@@ -563,7 +588,7 @@ public class AiLedger : GenericPersistence
             }
 
             var headNeed = _outbox.Count > 0 ? Need(_outbox[0]) : 0;
-            if ((take == 0 || kept > 0) && !Confirmed(headNeed, TopicsIngest, CorrectionsIngest, HeardIngest, ErrandsIngest))
+            if ((take == 0 || kept > 0) && !Confirmed(headNeed, TopicsIngest, CorrectionsIngest, HeardIngest, ErrandsIngest, ErrandsSupplyIngest))
             {
                 TopicsHeld = _outbox.Count;
                 _nextTry = Core.Now + TimeSpan.FromSeconds(30);
@@ -609,6 +634,7 @@ public class AiLedger : GenericPersistence
         CorrectionsIngest = false;
         HeardIngest = false;
         ErrandsIngest = false;
+        ErrandsSupplyIngest = false;
         _nextTry = Core.Now + TimeSpan.FromSeconds(30);
         if (!_warnedDown)
         {
@@ -623,7 +649,7 @@ public class AiLedger : GenericPersistence
         $"loaded save held events up to {_savedEpoch}-{_savedSeq}" +
         $"; talked-with topics: ingest {(TopicsIngest ? "confirmed" : "not confirmed")}; rumour corrections: ingest " +
         $"{(CorrectionsIngest ? "confirmed" : "not confirmed")}; stories heard: ingest " +
-        $"{(HeardIngest ? "confirmed" : "not confirmed")}; errands: ingest {(ErrandsIngest ? "confirmed" : "not confirmed")}" +
+        $"{(HeardIngest ? "confirmed" : "not confirmed")}; errands: ingest {(ErrandsIngest ? "confirmed" : "not confirmed")}; supply runs: ingest {(ErrandsSupplyIngest ? "confirmed" : "not confirmed")}, {SupplyQueued} supply completion(s) queued" +
         $"{(TopicsHeld > 0 ? $"; {TopicsHeld} HELD" : "")}";
 
     public static async Task<string> BrainStatusAsync(Guid? npcId, Guid? charId)

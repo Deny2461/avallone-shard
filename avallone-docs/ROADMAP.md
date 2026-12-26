@@ -9,8 +9,8 @@ fun.
 ```mermaid
 flowchart LR
     P0["0 · Harness ✅"] --> P1["1 · First talking NPC ✅"] --> P2["2 · Personas & lore ✅"] --> P3["3 · A companion ✅"]
-    P3 --> P4["4 · Memory that lasts ✅"] --> P5["5 · Named NPCs & rumours<br/>(mostly ✅, more coming)"]
-    P5 --> P6["6 · Daily life 💡"] --> P7["7 · Enemies 💡"] --> P8["8 · Quests 💡"]
+    P3 --> P4["4 · Memory that lasts ✅"] --> P5["5 · Named NPCs & rumours<br/>(mostly ✅, rest paused)"]
+    P5 --> P6["6 · Daily life (started)"] --> P7["7 · Enemies 💡"] --> P8["8 · Quests 💡"]
     P8 --> P9["9 · Economy 💡"] --> P10["10 · Society 💡"] --> P11["11 · Settlements 💡"]
 ```
 
@@ -61,7 +61,15 @@ toward NPCs who "do their own thing".
 
 ## In progress
 
-### Phase 5 — Named NPCs and rumours
+### Phase 6 — Daily life (started December 2026)
+
+First step: more ordinary people in each town who are not shopkeepers (labourers, beggars, off-duty guards,
+travellers at the inns and others), each with a stored life and a home among the town's empty houses, who may
+talk to each other or say a word in passing. Tried first in two towns. The daily routines below come next.
+
+### Phase 5 — Named NPCs and rumours (paused December 2026)
+
+Paused so that daily life could start. The steps still marked 📐 or 💡 below are parked, not dropped.
 
 | Step | Delivers | |
 |---|---|---|
@@ -89,7 +97,7 @@ toward NPCs who "do their own thing".
 | 5c-2 · trade 1 | **Trade and rank:** townsfolk can tell a character's trade and rank from the skills they have learned, say a short word about it on a share of first greetings, and may flavour the opening line before an errand ask. Live, and so far played by one player | ✅ |
 | 5c-2 · posts 1 | **Healers at a post:** a town healer on each level of one dungeon, who knows the level, the town they come from and what shares the place with them; one of them a fixed named person. Live, and so far played by one player | ✅ |
 | 5c-2 · posts 2 | **Healers at a post join the world:** a stored life of their own, one cousin in their home town who can speak of them, late news from the town that supplies them, and small talk that fits the place. Also five approved hint lines for goods orders in place of one. Live, and so far played by one player | ✅ |
-| 5c-2 · posts 3 | A supply run into the dungeon for a healer at a post | 📐 |
+| 5c-2 · posts 3 | **Supply runs:** a sealed crate of named goods from Moonglow's healers and traders to a healer at the post in the dungeon (better pay the deeper the level), or between traders on six town routes; four healers' chapters sign the crate. In the same build: follower slots that grow with taming skill, a yes with a slipped key still agrees, and a banker in Cove. Live, and so far played by one player | ✅ |
 | 5c-2 · trade 2 | Townsfolk who know what a character has accomplished | 💡 |
 | 5c-2 · errands 4 | A lock on the box that a skilled character may pick, and something worth finding inside; a shop that improves as it is supplied; carrying real news to a town it has not reached; a need that travels as gossip | 💡 |
 | 5c-2 · next | Lives for townsfolk who settle in a town later (so far only those present at the first build have one) | 💡 |
@@ -110,7 +118,7 @@ Gemma 4 26B model (November 2026). Mood went live on it.
 
 ## Coming next
 
-### Phase 6 — Daily life 💡
+### Phase 6 — Daily life, the rest 💡
 NPC schedules (sleep, work, tavern, temple), driven by cheap deterministic code, with the model adding
 colour. This includes **villagers talking to each other** within earshot, built so a player's words always
 come first and NPC speech never sets off an endless chain.

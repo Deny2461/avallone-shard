@@ -157,6 +157,8 @@ public sealed class ErrandProof
     public string AskLine, YesLine, NoLine, Line;
     // profession build 1: a trade-flavoured alternate to the one short opening line; absent = the plain line
     public string OpeningLine;
+    // a supply run: what is in the crate, and the healers' chapter sign on its lid (null = none)
+    public string Cargo, Sign;
     // build 2, a goods order: the good as the shard named it, and the hand-in's sentences
     public string Good, WaitLine, WrongLine, ThanksLine, BonusLine, PrizeLine, FifthLine;
     public int ListsVersion;
@@ -186,7 +188,7 @@ public sealed class ErrandProof
             Good = S(o, "good"), WaitLine = S(o, "wait_line", 400), WrongLine = S(o, "wrong_line", 400),
             ThanksLine = S(o, "thanks_line", 400), BonusLine = S(o, "bonus_line", 400),
             PrizeLine = S(o, "prize_line", 400), FifthLine = S(o, "fifth_line", 400),
-            OpeningLine = S(o, "opening_line", 200)
+            OpeningLine = S(o, "opening_line", 200), Cargo = S(o, "cargo", 40), Sign = S(o, "sign", 40)
         };
 
         if (o.TryGetProperty("answer", out var a) && a.ValueKind == JsonValueKind.Object && S(a, "key") is { } k &&
@@ -229,6 +231,9 @@ public sealed record ErrandReady(long Probe, int Gen, bool Capable, string Boot,
 
     // Build 3: the same for locked box errands (their sentences and their completion record).
     public bool Box { get; init; }
+
+    // Supply runs, said apart from boxes: an older brain knows boxes and would set a run's completion aside for good.
+    public bool Supply { get; init; }
 }
 
 // What the errand module needs of the brain. Tests put their own in Errands.Brain.
@@ -276,7 +281,9 @@ public sealed class HttpErrandBrain : IErrandBrain
                 Goods = r.TryGetProperty("goods", out var gd) && gd.ValueKind == JsonValueKind.Number &&
                         gd.TryGetInt32(out var gdn) && gdn == 1,
                 Box = r.TryGetProperty("box", out var bx) && bx.ValueKind == JsonValueKind.Number &&
-                      bx.TryGetInt32(out var bxn) && bxn == 1
+                      bx.TryGetInt32(out var bxn) && bxn == 1,
+                Supply = r.TryGetProperty("supply", out var su) && su.ValueKind == JsonValueKind.Number &&
+                         su.TryGetInt32(out var sun) && sun == 1
             };
         }
         catch (Exception)

@@ -84,7 +84,7 @@ public class ErrandMatchTests
     // embedded tokens
     [InlineData("yesterday")]
     [InlineData("ayes")]
-    [InlineData("yess")]
+    // (2026-12-18: "yess" was here; a one-key slip of yes now agrees - the owner: a fat finger should not lose a quest)
     // several clauses
     [InlineData("yes. no")]
     // (2026-12-02: "sure", "ok", "okay" and "I can do that" were here; the owner)
@@ -98,7 +98,7 @@ public class ErrandMatchTests
     [InlineData("yes​")]
     [InlineData("yеs")]
     [InlineData("ýes")]
-    [InlineData("yes;")]
+    // (2026-12-18: "yes;" was here; a stray key next to Enter is now forgiven - same decision)
     [InlineData("yes 1")]
     // a name in the middle, twice, or somebody else's
     [InlineData("yes anna yes")]
@@ -645,4 +645,46 @@ public class ErrandMatchTests
     [InlineData("I'd rather not", ErrandAnswer.Other)]
     public void TheWordOrderRuleAndTheNewFirstWords(string text, ErrandAnswer expected) =>
         Assert.Equal(expected, ErrandMatch.Classify(text, "Tomas"));
+    // the owner on dev, 2026-12-18: a fat finger must not lose a quest.
+    [Theory]
+    [InlineData("yes'")]
+    [InlineData("Yes;")]
+    [InlineData("yes]")]
+    [InlineData("yes[")]
+    [InlineData("yes\\\\")]
+    [InlineData("yes`")]
+    [InlineData("yes.'")]
+    [InlineData("yes'.")]
+    [InlineData("yes!;")]
+    [InlineData("aye'")]
+    [InlineData("i will'")]
+    [InlineData("yse")]
+    [InlineData("YESS")]
+    [InlineData("yees")]
+    [InlineData("tes")]
+    [InlineData("ues")]
+    [InlineData("Tomas, yse")]
+    [InlineData("yse'")]
+    public void AFatFingeredYesIsAYes(string text) => Assert.Equal(ErrandAnswer.Yes, ErrandMatch.Classify(text, "Tomas"));
+
+    [Theory]
+    [InlineData("yes/")]          // the '?' key without shift: never consent
+    [InlineData("yes?")]
+    [InlineData("yes''''")]       // more than a slip
+    [InlineData("yes;;;;")]
+    [InlineData("yew")]           // a real word, left out
+    [InlineData("yet")]
+    [InlineData("hes")]
+    [InlineData("ye")]
+    [InlineData("yse, but later")]
+    [InlineData("'yes")]          // only at the end
+    public void NotEverythingNearAYesIsAYes(string text) => Assert.NotEqual(ErrandAnswer.Yes, ErrandMatch.Classify(text, "Tomas"));
+
+    [Theory]
+    [InlineData("no'")]
+    [InlineData("Nay;")]
+    public void AFatFingeredNoIsStillANo(string text) => Assert.Equal(ErrandAnswer.No, ErrandMatch.Classify(text, "Tomas"));
+
+    [Fact]
+    public void AtTheOpeningLineToo() => Assert.Equal(ErrandAnswer.Yes, ErrandMatch.Opening("yes'", "Tomas"));
 }

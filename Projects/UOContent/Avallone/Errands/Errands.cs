@@ -78,6 +78,12 @@ public partial class Errands : GenericPersistence
             return null;
         }
 
+        // A supply run has its own opening line, from the brain's approved list; the plain one stands in for it.
+        if (goods == null && proof.Route == SupplyRoute)
+        {
+            return Sayable(proof.OpeningLine) ? proof.OpeningLine : line;
+        }
+
         // Profession build 1: where a plain opening line would be said, the brain's code may have written a
         // trade-flavoured one in its place ("Say, would a mage have time for a small errand?"). Said only with the
         // profession switch on and only if it passes the same test as any line said here; otherwise the plain line.
@@ -198,6 +204,7 @@ public partial class Errands : GenericPersistence
         GoodsHintOneIn = Math.Max(0, ServerConfiguration.GetOrUpdateSetting("avallone.errands.goodsHintOneIn", 12));
         GoodsCatalog.Configure();
         ConfigureBox(); // build 3: the locked box errand. OFF by default.
+        ConfigureSupply(); // supply runs. OFF by default.
         ShowMaxOutstanding = Math.Max(1, ServerConfiguration.GetOrUpdateSetting("avallone.errands.showMaxOutstanding", 2));
         // v6 12.1, the load check: lists that break a rule are refused and the feature stays off for this start.
         if (ErrandMatch.Validate() is { } bad)
@@ -289,6 +296,7 @@ public partial class Errands : GenericPersistence
 
             _brainGoods = r is { Goods: true }; // build 2: what the newest answer says, and nothing older
             _brainBox = r is { Box: true };     // build 3: the same for locked box errands
+            _brainSupply = r is { Supply: true }; // and for supply runs
 
             Renew(r is { Capable: true, StampOk: true } && r.Probe == number && r.Gen == gen ? (r.Boot, r.DataGen) : null,
                 r == null ? "no answer to the probe" : "the probe's answer does not vouch for errands");
@@ -423,6 +431,7 @@ public partial class Errands : GenericPersistence
         internal string Request;
         internal GoodsOrder Goods; // build 2: this ask is a goods order, worked out before the brain was called
         internal BoxOrder Box;     // build 3: this ask may be a locked box - if the brain has someone to send one to
+        internal bool Supply;      // this ask may be a supply run - if the brain has a route for this townsperson
     }
 
     private static readonly Turn Nothing = new();
@@ -578,11 +587,12 @@ public partial class Errands : GenericPersistence
         // build 3: a locked box or a message? The shard rolls for it and fixes the coin; the brain picks who a box goes
         // to. If it has nobody in another town, it answers with an ordinary errand instead and the roll is forgotten.
         turn.Box = BoxFor(character);
+        turn.Supply = SupplyRoll(character); // tried first by the brain; a townsperson on no route falls through to the box
         turn.Ask = new
         {
             step = "ask", gen = turn.Gen, request = turn.Request, ticket = turn.TicketId, @char = Id(character),
             speech_rev = openingRevision, stamp = Stamp(), intro_offered = _introOffered.Contains((npcId, character)),
-            intro_blocked = blocked, box = turn.Box != null
+            intro_blocked = blocked, box = turn.Box != null, supply = turn.Supply, supply_post = !PostRunToday(character)
         };
         return turn;
     }
@@ -620,9 +630,9 @@ public partial class Errands : GenericPersistence
             proof.Gen != turn.Gen || turn.Gen != Generation || proof.Char != Id(character) ||
             proof.SpeechRev != openingRevision || Revision(from) != openingRevision ||
             proof.Stamp == null || proof.Stamp != Stamp() || proof.DataGen == null || proof.DataGen != _leaseData ||
-            Parse(proof.Sender) != npcId || !(proof.Kind == "box" ? turn.Box != null && BoxProofOk(proof, character) : Shape(proof)) ||
+            Parse(proof.Sender) != npcId || !(proof.Kind == "box" ? BoxFits(turn, proof, character) : Shape(proof)) ||
             receiver == npcId ||
-            ResidentAt(receiver, proof.ReceiverMap, proof.ReceiverTown) == null ||
+            ReceiverAt(proof.Route, receiver, proof.ReceiverMap, proof.ReceiverTown) == null ||
             OpenCount(character) >= MaxOpen || HasOpenWith(character, npcId) ||
             !Sayable(proof.AskLine) || !Sayable(proof.YesLine) || !Sayable(proof.NoLine))
         {
@@ -646,7 +656,7 @@ public partial class Errands : GenericPersistence
             _introOffered.Add((npcId, character)); // with an opening line: when the introduction itself is said
         }
 
-        var box = proof.Kind == "box" ? turn.Box : null; // (an ordinary errand came back instead: the roll is forgotten)
+        var box = proof.Kind != "box" ? null : proof.Route == SupplyRoute ? SupplyOrder(proof) : turn.Box; // (an ordinary errand came back instead: the roll is forgotten)
         if (opening == null && box != null)
         {
             Tell(pm, BoxOfferMessage(NameWithTrade(npc), proof, box));
@@ -1054,9 +1064,10 @@ public partial class Errands : GenericPersistence
                  proof.Step == "accept" && proof.Digest == p.Digest && proof.Kind == p.Kind && proof.Route == p.Route &&
                  proof.Sender == p.Sender && proof.Receiver == p.Receiver && proof.LineKey == p.LineKey &&
                  OpenCount(ticket.Char) < MaxOpen && !HasOpenWith(ticket.Char, npcId) &&
-                 ResidentAt(receiver, p.ReceiverMap, p.ReceiverTown) != null && Sayable(proof.YesLine) &&
+                 ReceiverAt(p.Route, receiver, p.ReceiverMap, p.ReceiverTown) != null && Sayable(proof.YesLine) &&
                  (p.Kind != "introduce" || !_headStart.Contains((receiver, ticket.Char)) && !HasOpenIntro(ticket.Char, receiver)) &&
-                 (p.Kind != "box" || ticket.Box != null && BoxUsable && BoxProofOk(proof, ticket.Char) &&
+                 (p.Kind != "box" || ticket.Box != null &&
+                     (p.Route == SupplyRoute ? SupplyProofOk(proof, ticket.Char) && proof.Cargo == p.Cargo : BoxProofOk(proof, ticket.Char)) &&
                      AiIdentity.GetOrCreate(pm) == ticket.Char);
         if (!ok)
         {
@@ -1072,7 +1083,7 @@ public partial class Errands : GenericPersistence
             ReceiverTown = p.ReceiverTown, About = p.About, LineKey = p.LineKey, LineHash = p.LineHash,
             ListsVersion = p.ListsVersion, Digest = p.Digest, Band = p.Band, State = ErrandState.Accepted,
             AcceptedAt = now, DueAt = now + DeadlineSeconds, SenderName = NameWithTrade(npc),
-            ReceiverName = NameWithTrade(ResidentAt(receiver, p.ReceiverMap, p.ReceiverTown)),
+            ReceiverName = NameWithTrade(ReceiverAt(p.Route, receiver, p.ReceiverMap, p.ReceiverTown)),
             // v6 12.2: the ask exactly as it was said (the sentence on the ticket), and the value that chose its wording
             AskSeed = ticket.Id, AskHash = SpeechHash(p.AskLine)
         };
@@ -1590,7 +1601,7 @@ public partial class Errands : GenericPersistence
                 if (AiIdentity.TryGetPlayer(character, out var pm) && pm.NetState != null)
                 {
                     pm.SendMessage(lost
-                        ? $"The locked box for {r.ReceiverName} is lost. The errand for {r.SenderName} has lapsed."
+                        ? $"The {(IsSupply(r) ? "crate" : "locked box")} for {r.ReceiverName} is lost. The errand for {r.SenderName} has lapsed."
                         : $"Too long has passed. The {(r.Kind == "goods" ? "order" : "errand")} for {r.SenderName} has lapsed.");
                 }
             }
@@ -1608,7 +1619,7 @@ public partial class Errands : GenericPersistence
     // Commands
     // ================================================================================================================
 
-    [Usage("Errands [show <n> | drop <n> | collect | gift <n> | check]  -  staff: status | settle <n> coin paid|owed | settle <n> karma closed | settle <n> deed taken|kept | settle <claim> item paid|owed | fault clear | completion on|off | offer on|off | goods on|off | pointer on|off | kill")]
+    [Usage("Errands [show <n> | drop <n> | collect | gift <n> | check]  -  staff: status | settle <n> coin paid|owed | settle <n> karma closed | settle <n> deed taken|kept | settle <claim> item paid|owed | fault clear | completion on|off | offer on|off | goods on|off | box on|off | supply on|off | pointer on|off | kill")]
     [Description("Avallone: the errands you are carrying for townsfolk.")]
     public static void Errands_OnCommand(CommandEventArgs e)
     {
@@ -1643,10 +1654,15 @@ public partial class Errands : GenericPersistence
                 SwitchBox(e.GetString(1).ToLowerInvariant() == "on");
                 from.SendMessage(DescribeBox());
                 return;
+            case "supply" when staff && e.Length == 2 && e.GetString(1).ToLowerInvariant() is "on" or "off":
+                SwitchSupply(e.GetString(1).ToLowerInvariant() == "on");
+                from.SendMessage(DescribeSupply());
+                return;
             case "status" when staff:
                 from.SendMessage(Describe());
                 StatusGoods(from);
                 from.SendMessage(DescribeBox());
+                from.SendMessage(DescribeSupply());
                 foreach (var r in _rows)
                 {
                     if (r.Unsettled || r.Waiting != null)
@@ -1833,7 +1849,7 @@ public partial class Errands : GenericPersistence
         var time = left >= 5400 ? $"About {(left + 1800) / 3600} hours left." : left >= 3600 ? "About 1 hour left." : "Less than an hour left.";
         var what = r.Kind switch
         {
-            "box" => $"Carry the locked box from {r.SenderName} of {r.SenderTown} to {r.ReceiverName} in {r.ReceiverTown}, " +
+            "box" => $"Carry the {BoxLabel(r)} from {r.SenderName} of {r.SenderTown} to {r.ReceiverName} {RowWhereabouts(r)}, " +
                      $"for {r.CoinDue} gold. Hand it over by dropping it on them.",
             "introduce" => $"Introduce yourself to {r.ReceiverName} in {r.ReceiverTown}, in the name of {r.SenderName} of {r.SenderTown}.",
             "ask_after" when r.State == ErrandState.Delivered =>
@@ -2227,6 +2243,7 @@ public partial class Errands : GenericPersistence
         _requests = 0;
         (GoodsOffer, _brainGoods) = (false, false);
         (BoxOffer, _brainBox, BoxOneIn, BoxCoinMin, BoxCoinMax, BoxDeadlineSeconds) = (false, false, 3, 300, 600, 14400);
+        ResetSupplyForTests();
         OpeningLine = false;
         GoodsHintOneIn = 12;
         Deleter = item => item.Delete();

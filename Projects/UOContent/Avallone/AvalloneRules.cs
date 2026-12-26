@@ -14,6 +14,45 @@ public static class AvalloneRules
 
     public static int FollowersBonus { get; private set; }
 
+    // the owner, 2026-12-17: alone on a big shard, a tamer needs an army. Extra follower slots by the three tamer skills,
+    // trained skill only (gear bonuses do not count): with 1, 2 or 3 of them at 100 or more, +1, +2 or +4; then +1 for
+    // each of the three at 110 or more and +1 more for each at 120. 7 for a non-tamer (stock 5 + the bonus of 2),
+    // 12 at 110/100/100, 17 at 120/120/120. Worked out at login and the moment one of the three skills changes.
+    public static bool FollowersByTaming { get; set; }
+
+    private static readonly SkillName[] TamerSkills = [SkillName.AnimalTaming, SkillName.AnimalLore, SkillName.Veterinary];
+
+    public static int TamerFollowerBonus(Mobile m)
+    {
+        if (!FollowersByTaming || m?.Skills == null)
+        {
+            return 0;
+        }
+
+        int grandmaster = 0, beyond = 0;
+        foreach (var name in TamerSkills)
+        {
+            var fixedPoint = m.Skills[name].BaseFixedPoint; // tenths: 1000 = 100.0, trained skill without gear
+            if (fixedPoint >= 1000) { grandmaster++; }
+            if (fixedPoint >= 1100) { beyond++; }
+            if (fixedPoint >= 1200) { beyond++; }
+        }
+
+        return (grandmaster == 3 ? 4 : grandmaster) + beyond;
+    }
+
+    public static int FollowerLimitFor(Mobile m) => StockFollowersMax + FollowersBonus + TamerFollowerBonus(m);
+
+    // Called by PlayerMobile.OnSkillChange: a new slot comes (or goes) at once. Pets already following are never
+    // released when the limit drops; stock code only checks the limit when a pet is added.
+    public static void TamerSkillChanged(Mobile m, SkillName skill)
+    {
+        if (Array.IndexOf(TamerSkills, skill) >= 0)
+        {
+            ApplyFollowerLimit(m);
+        }
+    }
+
     // the owner, 2026-10-05: /. Champion spawns and their power scrolls exist
     // on Trammel as well as Felucca. The Harrower stays Felucca-only for now, so a Trammel champion gives scrolls
     // but no skull, and opens no star-room gate. AvalloneChampions places the Trammel spawns.
@@ -137,6 +176,7 @@ public static class AvalloneRules
         HousePerCharacter = ServerConfiguration.GetOrUpdateSetting("avallone.housePerCharacter", true);
         // the owner, 2026-10-03. Everyone gets stock 5 + this.
         FollowersBonus = ServerConfiguration.GetOrUpdateSetting("avallone.followersBonus", 2);
+        FollowersByTaming = ServerConfiguration.GetOrUpdateSetting("avallone.followersByTaming", true);
         ChampionsOnTrammel = ServerConfiguration.GetOrUpdateSetting("avallone.championsOnTrammel", true);
         FailedCraftLosesHalf = ServerConfiguration.GetOrUpdateSetting("avallone.failedCraftLosesHalf", true);
         ColoredWoods = ServerConfiguration.GetOrUpdateSetting("avallone.coloredWoods", true);
@@ -161,10 +201,15 @@ public static class AvalloneRules
 
     // The limit is saved per character (stock 5), so it is set each time a character enters the world: that covers
     // old characters, new ones, and a later change of the setting, with no save-file change.
-    private static void ApplyFollowerLimit(Mobile m)
+    public static void ApplyFollowerLimit(Mobile m)
     {
-        var max = StockFollowersMax + FollowersBonus;
-        if (m is PlayerMobile && m.FollowersMax != max)
+        if (m is not PlayerMobile)
+        {
+            return;
+        }
+
+        var max = FollowerLimitFor(m);
+        if (m.FollowersMax != max)
         {
             m.FollowersMax = max;
         }
@@ -173,10 +218,11 @@ public static class AvalloneRules
     private static void OnServerStarted()
     {
         logger.Information(
-            "Avallone rules: follower limit {Max} (stock {Stock} + {Bonus})",
+            "Avallone rules: follower limit {Max} (stock {Stock} + {Bonus}){Taming}",
             StockFollowersMax + FollowersBonus,
             StockFollowersMax,
-            FollowersBonus
+            FollowersBonus,
+            FollowersByTaming ? ", up to 10 more by Animal Taming, Animal Lore and Veterinary (avallone.followersByTaming)" : ""
         );
         logger.Information(
             "Avallone rules: at least {Slots} stable slots per player (avallone.minStableSlots; stock 2-5 by skill){Warn}",

@@ -921,6 +921,13 @@ def errand_ask(req, ereq, npc, dial):
         proof = errands.prove(w, {"step": "ask", "kind": "goods", "sender": str(npc).lower(),
                                   "goods": ereq.get("goods"), "seed": seed}, errand_final_check) if seed else None
         return None if proof is None else dict(proof, echo=errand_echo(ereq))
+    if ereq.get("supply") is True:
+        # Supply runs: the shard has rolled that this ask may be one. Fixed code picks the route from supply.json. A
+        # townsperson on no route falls through to the ordinary box, if that was rolled too, or to an ordinary errand.
+        proof = errands.prove(w, {"step": "ask", "kind": "box", "supply": True, "sender": str(npc).lower(), "seed": seed,
+                                  "supply_post": ereq.get("supply_post")}, errand_final_check) if seed else None
+        if proof is not None:
+            return dict(proof, echo=errand_echo(ereq))
     if ereq.get("box") is True:
         # Build 3: the shard has rolled that this ask may be a locked box (and what it would pay). Fixed code here picks
         # who it goes to - someone a message could be carried to in another town - and writes the sentences. With
@@ -1923,7 +1930,8 @@ class Handler(BaseHTTPRequestHandler):
                     # Profession build 1 (design 6.8): a trade-flavoured alternate to the shard's one short opening
                     # line, written by code from trades.json. The proof itself is untouched; a problem costs only the
                     # flavour. The shard says it only if it passes its own check, else its plain line.
-                    if errand_out and CFG.get("profession", False) and req.get("profession") is not None:
+                    if (errand_out and errand_out.get("route") != "supply"        # a supply run has its own opening line
+                            and CFG.get("profession", False) and req.get("profession") is not None):
                         try:
                             pf_open = trades.opening(str(errand_out.get("kind") or ""), trades.describe(req.get("profession")),
                                                      dial.get("respect") if dial else None, str(ereq.get("ticket") or ""),
@@ -2862,7 +2870,10 @@ class Handler(BaseHTTPRequestHandler):
         try:
             raw = self.read_body() or b"{}"
             req = json.loads(raw)
-            if op == "events":
+            # Codex Dungeon Healers 5 (H5-F01): "events_supply" is the same ingest, the address a shard uses for a batch
+            # holding a supply run's completion. A brain from before supply runs answers it "not found" without reading
+            # a row, so it can never set such a completion aside for good.
+            if op in ("events", "events_supply"):
                 # Errands build 1 (design v5 3.8 and 11.1): a batch that carries an errand event is read again strictly,
                 # BEFORE any receipt is looked up or written. A duplicate key, a number that is not finite or a lone
                 # surrogate fails the whole request; nothing is half-written and the shard's ordinary retry applies.
@@ -2893,6 +2904,7 @@ class Handler(BaseHTTPRequestHandler):
                 # of this build's ingest, not of any errand switch.
                 self.send_json(200, {"ok": True, "acked": acked, "rejected": rejected, "talked_with_topics": 1,
                                      "rumour_corrected": 1, "rumour_heard": 1, "errands": 1,
+                                     "errands_supply": 1,   # capability 5: a supply run's completion is accepted
                                      "errand_set_aside": set_aside})
             elif op == "reconcile":
                 verdict, rolled, reason = LEDGER.reconcile(req["new_epoch"], req["saved_epoch"], req["saved_seq"],
@@ -2901,7 +2913,8 @@ class Handler(BaseHTTPRequestHandler):
                     new_epoch=req["new_epoch"], saved_epoch=req["saved_epoch"], saved_seq=req["saved_seq"])
                 people_session_reconciled(req["new_epoch"], verdict in ("ok", "fresh"))   # repair B3
                 self.send_json(200, {"ok": True, "verdict": verdict, "rolled_back": rolled, "reason": reason,
-                                     "talked_with_topics": 1, "rumour_corrected": 1, "rumour_heard": 1, "errands": 1})
+                                     "talked_with_topics": 1, "rumour_corrected": 1, "rumour_heard": 1, "errands": 1,
+                                     "errands_supply": 1})
             elif op == "status":
                 self.send_json(200, {"ok": True, **LEDGER.status(req.get("npc_id"), req.get("char_id"))})
             else:

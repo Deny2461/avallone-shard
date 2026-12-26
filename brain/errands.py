@@ -12,6 +12,7 @@ import os
 import errands_people
 import errands_text
 import people_store
+import supply
 
 BOOT_ID = os.urandom(8).hex()        # new at every brain start: part of the data generation (3.1)
 HUB_TRADES = ("innkeeper", "tavernkeeper", "barkeeper", "provisioner", "banker")   # 3.5, in this fixed order
@@ -43,7 +44,8 @@ def readiness(tables, lists, held_hash, stamp):
     return {"errands": 1, "boot": BOOT_ID, "data_gen": data_generation(tables, lists),
             "stamp_ok": bool(stamp) and stamp == held_hash,
             "goods": 1 if isinstance(lists.get("goods"), dict) else 0,     # build 2: this brain knows goods orders
-            "box": 1 if isinstance(lists.get("box"), dict) else 0}         # build 3: and locked box errands
+            "box": 1 if isinstance(lists.get("box"), dict) else 0,         # build 3: and locked box errands
+            "supply": supply.ready()}                                      # and supply runs, with a data file that holds
 
 
 def may_ask(dial):
@@ -343,6 +345,8 @@ def _prove_box(w, req, ok):
 def _prove(w, req, ok):
     if req.get("kind") == "goods":
         return _prove_goods(w, req, ok)
+    if req.get("kind") == "box" and (req.get("route") == supply.ROUTE or req.get("supply") is True):
+        return supply.prove(w, req, ok, _pick, data_generation(w.tables, w.lists)) if w.held is not None else None
     if req.get("kind") == "box":
         return _prove_box(w, req, ok)
     step, kind, route = req.get("step"), req.get("kind"), req.get("route")

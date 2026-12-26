@@ -69,6 +69,11 @@ public partial class Errands
 
     private static string BoxOfferMessage(string sender, ErrandProof p, BoxOrder box)
     {
+        if (p.Route == SupplyRoute)
+        {
+            return SupplyOfferMessage(sender, p, box);
+        }
+
         var to = ResidentAt(Parse(p.Receiver), p.ReceiverMap, p.ReceiverTown);
         return $"{sender} asks you to carry a locked box to {(to != null ? NameWithTrade(to) : "someone")} in {p.ReceiverTown}. " +
                $"It pays {box.Coin} gold on delivery. You have {Hours(BoxDeadlineSeconds)} of your own time in the world. " +
@@ -82,19 +87,19 @@ public partial class Errands
         row.DueAt = row.AcceptedAt + BoxDeadlineSeconds;
         row.WaitLine = proof.WaitLine;
         row.ThanksLine = proof.ThanksLine;
-        var box = new ErrandBox(row.Id, row.ReceiverName);
+        var box = new ErrandBox(row.Id, row.ReceiverName, IsSupply(row) ? proof.Cargo : null);
         if (pm.Backpack == null || !DropInPack(pm.Backpack, pm, box))
         {
             box.Delete();
-            Tell(pm, "You have no room in your pack for the box, so nothing is agreed.");
+            Tell(pm, $"You have no room in your pack for the {BoxWord(row)}, so nothing is agreed.");
             return Say(npc, Neutral[Math.Abs(ticket.Id.GetHashCode()) % Neutral.Length]);
         }
 
         row.DeedSerial = box.Serial.Value;
         _rows.Add(row);
         var turn = Say(npc, proof.YesLine);
-        Tell(pm, $"You have agreed to carry a locked box to {row.ReceiverName} in {row.ReceiverTown} for {row.CoinDue} gold. " +
-                 $"{row.SenderName} hands you the box. Hand it over by dropping it on {row.ReceiverName}. " +
+        Tell(pm, $"You have agreed to carry a {BoxLabel(row)} to {row.ReceiverName} {RowWhereabouts(row)} for {row.CoinDue} gold. " +
+                 $"{row.SenderName} hands you the {BoxWord(row)}. {(IsSupply(row) && proof.Sign != null ? $"A small {proof.Sign} is scratched on the lid. " : "")}Hand it over by dropping it on {row.ReceiverName}. " +
                  "Say [Errands to see what you are carrying.");
         return turn;
     }
@@ -103,7 +108,7 @@ public partial class Errands
     private static Turn BoxWaiting(BaseCreature npc, PlayerMobile pm, ErrandRow row)
     {
         var turn = Say(npc, row.WaitLine);
-        Tell(pm, $"Locked box for {row.ReceiverName} in {row.ReceiverTown}: {row.CoinDue} gold on delivery, {TimeLeft(row, row.Character)}.");
+        Tell(pm, $"{(IsSupply(row) ? "Crate" : "Locked box")} for {row.ReceiverName} {RowWhereabouts(row)}: {row.CoinDue} gold on delivery, {TimeLeft(row, row.Character)}.");
         return turn;
     }
 
@@ -172,18 +177,18 @@ public partial class Errands
         }
 
         // 1. check: the townsperson it was dropped on is the receiver on the row, by seat and place - never by name
-        if (ResidentAt(row.Receiver, row.ReceiverMap, row.ReceiverTown) != npc)
+        if (ReceiverAt(row.Route, row.Receiver, row.ReceiverMap, row.ReceiverTown) != npc)
         {
-            Tell(pm, $"That box is for {row.ReceiverName} in {row.ReceiverTown}.");
+            Tell(pm, $"That {BoxWord(row)} is for {row.ReceiverName} {RowWhereabouts(row)}.");
             return false;
         }
 
         // The right person, but it cannot be completed at this moment: refused untouched, and said so plainly.
-        if (!box.Locked || !CanComplete || !_brainBox || !TownsfolkTalk.CanDeliver(npc, pm) ||
+        if (!box.Locked || !CanComplete || !_brainBox || IsSupply(row) && !BrainKnowsSupply || !TownsfolkTalk.CanDeliver(npc, pm) ||
             TimeOf(character) >= row.DueAt || !Sayable(row.ThanksLine))
         {
             row.Waiting = "cannot be taken just now";
-            Tell(pm, $"The box for {row.ReceiverName} cannot be taken just now. Try again in a little while.");
+            Tell(pm, $"The {BoxWord(row)} for {row.ReceiverName} cannot be taken just now. Try again in a little while.");
             return false;
         }
 
@@ -194,6 +199,7 @@ public partial class Errands
     {
         var day = Today();
         var character = row.Character;
+        var label = BoxLabel(row); // read now: a crate's goods are on the crate, and it is about to go
 
         // 2. record. If the recorder reports failure, stop: nothing has been changed and the box goes back.
         var facts = new
@@ -206,7 +212,7 @@ public partial class Errands
         if (!Recorder(row.Sender, pm, "errand_done", facts))
         {
             row.Waiting = "cannot be taken just now";
-            Tell(pm, $"The box for {row.ReceiverName} cannot be taken just now. Try again in a little while.");
+            Tell(pm, $"The {BoxWord(row)} for {row.ReceiverName} cannot be taken just now. Try again in a little while.");
             return false;
         }
 
@@ -218,6 +224,7 @@ public partial class Errands
         row.KarmaRequested = KarmaRequest;
         _allowance[character] = (day, Used(character, day) + 1); // a box always pays what its offer said, and takes a place
         row.AccrualDay = day;
+        NotePostRun(row, day);
 
         // 3b. take the box, inside a guard
         string threw = null;
@@ -235,8 +242,8 @@ public partial class Errands
         {
             row.Take = TakeState.Unconfirmed;
             row.Evidence = $"box {box.Serial} {(box.Deleted ? "deleted" : "exists")}; {(threw == null ? "no exception" : threw)}";
-            RaiseFault($"a locked box could not be seen taken (errand {row.Id})");
-            Tell(pm, $"Something went wrong taking the box for {row.ReceiverName}. Nothing has been paid yet. " +
+            RaiseFault($"a {label} could not be seen taken (errand {row.Id})");
+            Tell(pm, $"Something went wrong taking the {BoxWord(row)} for {row.ReceiverName}. Nothing has been paid yet. " +
                      "The errand is held for staff to look at, and what it owes you is kept.");
             return box.Deleted; // a box that still exists goes back to the hand it came from, as a goods deed does
         }
@@ -252,15 +259,15 @@ public partial class Errands
 
         // 5. speak. A message says "you receive" only for a part that was really given.
         npc.Say(row.ThanksLine);
-        Tell(pm, paid ? $"You hand the locked box to {row.ReceiverName}. You receive {row.CoinDue} gold."
+        Tell(pm, paid ? $"You hand the {label} to {row.ReceiverName}. You receive {row.CoinDue} gold."
             : row.Coin == PayState.Owed
-                ? $"You hand the locked box to {row.ReceiverName}. You have no room for the {row.CoinDue} gold you are owed. Make room, then say [Errands collect."
-                : $"You hand the locked box to {row.ReceiverName}.");
+                ? $"You hand the {label} to {row.ReceiverName}. You have no room for the {row.CoinDue} gold you are owed. Make room, then say [Errands collect."
+                : $"You hand the {label} to {row.ReceiverName}.");
         try
         {
             logger.Information(
-                "Locked box delivered: {Player} carried it from {From} to {To} (errand {Errand}); coin {Coin} {CoinState}",
-                pm.Name, row.SenderName, row.ReceiverName, row.Id, row.CoinDue, row.Coin);
+                "Locked box delivered: {Player} carried a {Label} from {From} to {To} (errand {Errand}); coin {Coin} {CoinState}",
+                pm.Name, label, row.SenderName, row.ReceiverName, row.Id, row.CoinDue, row.Coin);
         }
         catch
         {

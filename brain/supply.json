@@ -1,0 +1,368 @@
+{
+ "supply_version": 1,
+ "approved": "Routes, town lines, all four levels of Deceit and the four chapters: the owner, chat, 2026-12-17 - Projects/Avallone-Bandage-Run-Design.md sections 5, 11 and 12. Cargo names were left to Claude.",
+ "chapters": {
+  "Lantern": {
+   "sign": "lantern"
+  },
+  "Candle": {
+   "sign": "candle"
+  },
+  "Ember": {
+   "sign": "ember"
+  },
+  "Beacon": {
+   "sign": "beacon"
+  }
+ },
+ "cargo": {
+  "bandages": "clean bandages",
+  "blankets": "blankets",
+  "herbs": "garlic and ginseng",
+  "draughts": "healing draughts",
+  "bottles": "empty bottles",
+  "rations": "travel rations",
+  "oil": "lamp oil",
+  "bread": "bread",
+  "hardbread": "hard bread",
+  "meat": "salted meat",
+  "reagents": "reagents",
+  "roots": "nightshade and mandrake",
+  "flour": "flour",
+  "vegetables": "root vegetables",
+  "apples": "apples",
+  "fish": "dried fish",
+  "ropecandles": "rope and candles",
+  "candles": "candles"
+ },
+ "routes": [
+  {
+   "id": "deceit.healers",
+   "map": "Trammel",
+   "from": "Moonglow",
+   "trades": [
+    "healer"
+   ],
+   "post": "Deceit",
+   "chapter": "Candle",
+   "cargo": [
+    "bandages",
+    "blankets"
+   ]
+  },
+  {
+   "id": "deceit.herbs",
+   "map": "Trammel",
+   "from": "Moonglow",
+   "trades": [
+    "herbalist"
+   ],
+   "post": "Deceit",
+   "chapter": "Candle",
+   "cargo": [
+    "herbs"
+   ]
+  },
+  {
+   "id": "deceit.alchemy",
+   "map": "Trammel",
+   "from": "Moonglow",
+   "trades": [
+    "alchemist"
+   ],
+   "post": "Deceit",
+   "chapter": "Candle",
+   "cargo": [
+    "draughts",
+    "bottles"
+   ]
+  },
+  {
+   "id": "deceit.provisions",
+   "map": "Trammel",
+   "from": "Moonglow",
+   "trades": [
+    "provisioner"
+   ],
+   "post": "Deceit",
+   "chapter": "Candle",
+   "cargo": [
+    "rations",
+    "oil"
+   ]
+  },
+  {
+   "id": "deceit.bread",
+   "map": "Trammel",
+   "from": "Moonglow",
+   "trades": [
+    "baker"
+   ],
+   "post": "Deceit",
+   "chapter": "Candle",
+   "cargo": [
+    "bread"
+   ]
+  },
+  {
+   "id": "moonglow.britain",
+   "map": "Trammel",
+   "from": "Moonglow",
+   "trades": [
+    "herbalist",
+    "alchemist"
+   ],
+   "town": "Britain",
+   "to": [
+    "mage",
+    "alchemist"
+   ],
+   "cargo": [
+    "reagents",
+    "roots",
+    "bottles"
+   ]
+  },
+  {
+   "id": "britain.yew",
+   "map": "Trammel",
+   "from": "Britain",
+   "trades": [
+    "healer"
+   ],
+   "town": "Yew",
+   "to": [
+    "healer"
+   ],
+   "chapter": "Lantern",
+   "cargo": [
+    "bandages",
+    "herbs",
+    "oil"
+   ]
+  },
+  {
+   "id": "vesper.minoc",
+   "map": "Trammel",
+   "from": "Vesper",
+   "trades": [
+    "provisioner",
+    "baker"
+   ],
+   "town": "Minoc",
+   "to": [
+    "provisioner"
+   ],
+   "cargo": [
+    "rations",
+    "hardbread",
+    "meat"
+   ]
+  },
+  {
+   "id": "skara.trinsic",
+   "map": "Trammel",
+   "from": "Skara Brae",
+   "trades": [
+    "farmer"
+   ],
+   "town": "Trinsic",
+   "to": [
+    "cook",
+    "baker"
+   ],
+   "cargo": [
+    "flour",
+    "vegetables",
+    "apples"
+   ]
+  },
+  {
+   "id": "trinsic.jhelom",
+   "map": "Trammel",
+   "from": "Trinsic",
+   "trades": [
+    "provisioner"
+   ],
+   "town": "Jhelom",
+   "to": [
+    "cook",
+    "innkeeper"
+   ],
+   "cargo": [
+    "rations",
+    "fish",
+    "ropecandles"
+   ]
+  },
+  {
+   "id": "britain.cove",
+   "map": "Trammel",
+   "from": "Britain",
+   "trades": [
+    "baker",
+    "provisioner"
+   ],
+   "town": "Cove",
+   "to": [
+    "provisioner"
+   ],
+   "cargo": [
+    "bread",
+    "rations",
+    "candles"
+   ]
+  }
+ ],
+ "opening": [
+  {
+   "key": "sup.opening.1",
+   "text": "There is something you could do for me, if you do not mind dark places.",
+   "to": "post"
+  },
+  {
+   "key": "sup.opening.2",
+   "text": "I could use someone who is headed out of town, if you have the time.",
+   "to": "town"
+  }
+ ],
+ "ask": [
+  {
+   "key": "sup.ask.1",
+   "text": "{R} keeps a healer's post on the {level} level of {town} and is running short of {cargo}. Would you carry a crate down?",
+   "to": "post"
+  },
+  {
+   "key": "sup.ask.2",
+   "text": "I have a crate of {cargo} for {R}, down on the {level} level of {town}. It is no safe walk. Will you take it?",
+   "to": "post"
+  },
+  {
+   "key": "sup.ask.3",
+   "text": "Nobody here will go down into {town}, and {R} needs this crate of {cargo}. Would you take it?",
+   "to": "post"
+  },
+  {
+   "key": "sup.ask.4",
+   "text": "The {chapter} Chapter sends what it can to the healers in {town}. This is a crate of {cargo}, for {R} on the {level} level. Would you carry it?",
+   "to": "post",
+   "chapter": true
+  },
+  {
+   "key": "sup.ask.5",
+   "text": "I have a crate of {cargo} that should be on the road to {town} already. Would you take it to {R}, {a_trade} there?",
+   "to": "town"
+  },
+  {
+   "key": "sup.ask.6",
+   "text": "{town} is waiting on a crate of {cargo}, and my carrier has not shown. Will you see it to {R}?",
+   "to": "town"
+  },
+  {
+   "key": "sup.ask.7",
+   "text": "We send {cargo} to {town} as often as we can. I have a crate ready for {R} and nobody to carry it. Would you?",
+   "to": "town"
+  },
+  {
+   "key": "sup.ask.8",
+   "text": "The {chapter} Chapter sends what it can to the healers in {town}. This is a crate of {cargo}, for {R}. Would you carry it?",
+   "to": "town",
+   "chapter": true
+  }
+ ],
+ "yes": [
+  {
+   "key": "sup.yes.1",
+   "text": "Bless you. Here is the crate. Put it in {R}'s own hands, and mind the dead on the way.",
+   "to": "post",
+   "place": "Deceit"
+  },
+  {
+   "key": "sup.yes.2",
+   "text": "Good. Keep it dry if you can, and keep yourself whole. {R} is the one to give it to.",
+   "to": "post"
+  },
+  {
+   "key": "sup.yes.3",
+   "text": "Good. Here is the crate. {R} will be glad to see you.",
+   "to": "town"
+  },
+  {
+   "key": "sup.yes.4",
+   "text": "Thank you. Straight to {R}, if you can manage it.",
+   "to": "town"
+  }
+ ],
+ "wait": [
+  {
+   "key": "sup.wait.1",
+   "text": "Has {R} had the {cargo} yet? I do not like to think of that post running short.",
+   "to": "post"
+  },
+  {
+   "key": "sup.wait.2",
+   "text": "The crate is for {R}, on the {level} level of {town}. Go carefully.",
+   "to": "post"
+  },
+  {
+   "key": "sup.wait.3",
+   "text": "Has {R} had the crate yet? {town} does not like to be kept waiting.",
+   "to": "town"
+  },
+  {
+   "key": "sup.wait.4",
+   "text": "The crate is for {R} in {town}. Safe road to you.",
+   "to": "town"
+  }
+ ],
+ "thanks": [
+  {
+   "key": "sup.thanks.1",
+   "text": "Bandages from {S}! I was down to tearing up my own sleeves. Thank you.",
+   "to": "post",
+   "cargo": "bandages"
+  },
+  {
+   "key": "sup.thanks.2",
+   "text": "You brought this all the way down here? Then {S} chose well. Thank you.",
+   "to": "post"
+  },
+  {
+   "key": "sup.thanks.3",
+   "text": "Set it down by me. There will be somebody who needs this before the day is out.",
+   "to": "post"
+  },
+  {
+   "key": "sup.thanks.4",
+   "text": "From {S}? Good. I had begun to think {S_town} had forgotten me.",
+   "to": "post"
+  },
+  {
+   "key": "sup.thanks.5",
+   "text": "The Chapter's {sign} on the lid. Good. They have not forgotten us.",
+   "to": "post",
+   "chapter": true
+  },
+  {
+   "key": "sup.thanks.6",
+   "text": "So {S} got a crate through after all. Thank you. We were running short.",
+   "to": "town"
+  },
+  {
+   "key": "sup.thanks.7",
+   "text": "Is that the crate from {S_town}? Set it down here, and thank you.",
+   "to": "town"
+  },
+  {
+   "key": "sup.thanks.8",
+   "text": "That will see us through a while. My thanks to you, and to {S}.",
+   "to": "town"
+  },
+  {
+   "key": "sup.thanks.9",
+   "text": "The Chapter's {sign} on the lid. Good. They have not forgotten us.",
+   "to": "town",
+   "chapter": true
+  }
+ ]
+}

@@ -66,8 +66,8 @@ The whole project follows one rule: **the AI adds flavour and life; it never get
   direction and a rough distance to the nearest one in their own town, worked out from where people actually stand.
 - **They ask favours.** A townsperson who has come to know you a little may, now and then, ask you to carry word to a
   relative, to ask after kin in another town and bring the answer back, or to look in on someone they know and say who
-  sent you. Answer in your own plain words: "yes", "sure" and "I can do that" all agree, while a line that sets a
-  condition or asks something does not. The asking sentence, the message and the pay are written by code, not
+  sent you. Answer in your own plain words: "yes", "sure" and "I can do that" all agree, and so does a yes with a
+  slipped key ("yse", or a stray key by Enter), while a line that sets a condition or asks something does not. The asking sentence, the message and the pay are written by code, not
   by the model, so the favour is word for word the same when you ask to hear it again. A message errand pays a small
   fixed sum in gold (more when it takes you to another town), and both townsfolk remember the kindness. `[Errands`
   lists what you are carrying.
@@ -82,6 +82,11 @@ The whole project follows one rule: **the AI adds flavour and life; it never get
   sum in gold that was fixed when the box was offered, more than a message pays. It is an ordinary item: it can be
   insured, carried by a pack animal, or lost. Set the errand aside or run out of time and the box is gone, with
   nothing owed either way.
+- **They send supplies.** A healer, herbalist, alchemist, provisioner or baker in Moonglow may ask you to carry a
+  sealed crate of named goods (bandages, healing draughts, bread, lamp oil) down to a healer at the post in the
+  dungeon, and traders in some towns send crates to traders in another town. The deeper the level, the better the
+  pay, fixed when the crate is offered. Four healers' chapters put their sign on the lid, and the healer who
+  receives it may notice.
 - **They can tell your trade.** A townsperson can tell a character's trade and rank from the skills the character
   has learned ("a grandmaster mage and an adept scribe"). On a share of first greetings they say one short thing
   about it, more often when their own trade is kin to yours, and the short line before an errand ask may be
@@ -161,7 +166,7 @@ and keeps long-term memory in SQLite.
   the goods orders; its values suit a shard of one to four players).
 - `Projects/UOContent.Tests/Tests/Avallone/`: about 650 C# tests across 53 files. The shard's content test
   suite runs about 2,700 tests.
-- `brain/test_*.py`: about 1,270 Python tests across about 65 files. Run them **one file at a time**. A
+- `brain/test_*.py`: about 1,290 Python tests across about 65 files. Run them **one file at a time**. A
   single-process run of all of them has known cross-file leakage.
 
 ## Running it, in outline

@@ -72,10 +72,63 @@ public static class ErrandMatch
     // ("sure", "ok" and "okay" were guard words until 2026-12-02; they are yes-list entries now, and a word of a list is
     // never stripped as a name either - IsListWord. The load check refuses an entry that is also a guard word.)
 
+    // the owner on dev, 2026-12-18: a yes with a stray quote mark after it ended an offer, and the owner asked for a little
+    // wiggle room so that a fat finger does not lose a quest. Two kinds of slip, and only these two:
+    // 1. Stray keys typed at the end, next to Enter: ' ; [ ] \ and the backtick (at most three, among any closing '.'
+    //    or '!'). NOT '/': unshifted it is the '?' key, and "yes?" is never consent.
+    // 2. A closed list of one-key slips of "yes" (letters swapped, doubled, missed, or a neighbouring key on a QWERTY
+    //    board), each read as "yes" when it is the whole answer. Real words that mean something else ("yew", "yet",
+    //    "hes") are left out. A slip of "no" is not needed: an answer that is not read already ends the offer.
+    // The error this allows is the one the lists already allow: an errand the player did not mean to take, which lapses.
+    private static readonly char[] SlipKeys = ['\'', ';', '[', ']', '\\', '`'];
+    private const int MaxSlipKeys = 3;
+
+    public static readonly string[] YesSlips =
+    [
+        "yse", "eys", "yess", "yesss", "yees", "yyes", "ys", "tes", "ues", "ges", "yws", "yrs", "yds", "yss", "yed",
+        "yee", "yex", "yez"
+    ];
+
+    private static readonly string[] YesWithSlips = [..DefaultYes, ..YesSlips];
+
+    internal static string WithoutSlipKeys(string raw)
+    {
+        if (string.IsNullOrEmpty(raw))
+        {
+            return raw;
+        }
+
+        var end = raw.Length;
+        var slips = 0;
+        while (end > 0 && (Array.IndexOf(SlipKeys, raw[end - 1]) >= 0 || raw[end - 1] is '.' or '!'))
+        {
+            if (Array.IndexOf(SlipKeys, raw[end - 1]) >= 0)
+            {
+                slips++;
+            }
+
+            end--;
+        }
+
+        if (slips == 0 || slips > MaxSlipKeys)
+        {
+            return raw;   // nothing to forgive, or more than a slip: the line is read as typed
+        }
+
+        var tail = raw[end..];
+        foreach (var k in SlipKeys)
+        {
+            tail = tail.Replace(k.ToString(), "");
+        }
+
+        return raw[..end] + tail;
+    }
+
     // The lists first, exactly as before; then, for the shard's own lists only, the line read by its words (LooseAnswer).
     public static ErrandAnswer Classify(string raw, string npcName)
     {
-        var listed = Classify(raw, npcName, DefaultYes, DefaultNo);
+        raw = WithoutSlipKeys(raw);
+        var listed = Classify(raw, npcName, YesWithSlips, DefaultNo);
         return listed != ErrandAnswer.Other ? listed : LooseAnswer(raw, npcName);
     }
 

@@ -3811,6 +3811,8 @@ namespace Server.Mobiles
             {
                 MLQuestSystem.HandleSkillGain(this, skill);
             }
+
+            Server.Avallone.AvalloneRules.TamerSkillChanged(this, skill); // Avallone: follower slots by taming skill
         }
 
         public override void OnAccessLevelChanged(AccessLevel oldLevel)

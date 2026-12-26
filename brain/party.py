@@ -179,14 +179,20 @@ def block(party, turn=None, known="", angle=""):
     parts.append("Never tack a companion's name onto your answer to the traveller"
                  + (", and never call the traveller by an animal's name" if party["pets"] else "")
                  + ". Say nothing about them beyond what you can see."
-                 + (" Write an animal's name exactly as given in curly brackets." if party["pets"] else ""))
+                 # Only when an animal HAS a name token. With none given, the model took the line to mean the kind of
+                 # animal and said "that {nightmare}" aloud (Bug #1; the owner, 2026-12-17: to be fixed).
+                 + (" Write an animal's name exactly as given in curly brackets." if any(p["token"] for p in party["pets"]) else ""))
     return " ".join(parts)
 
 
 def bind(say, party):
     """Put the checked pet names in for their tokens; any other token becomes the plain species (or "your animal").
     The bound reply is decency-checked again; on a hit every name falls back to its species."""
-    if not party or "{PET" not in str(say):
+    if not party or "{" not in str(say):
+        return say
+    for p in party["pets"]:                # the kind of animal in brackets, whatever made the model write it so
+        say = re.sub(r"\{\s*" + re.escape(p["species"]) + r"\s*\}", lambda m: m.group(0).strip("{ }"), say, flags=re.I)
+    if "{PET" not in say:
         return say
     by_tok = {p["token"]: p for p in party["pets"] if p["token"]}
 

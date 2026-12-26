@@ -58,6 +58,14 @@ class Endpoint(unittest.TestCase):
         code, ing = self.post("/v1/memory/events", {"events": [other(8, 1)]})
         self.assertEqual((code, ing["errands"], ing["errand_set_aside"], ing["acked"]), (200, 1, [], ["8-1"]))
 
+    def test_the_supply_address_is_the_same_ingest(self):
+        # Codex Dungeon Healers 5 (H5-F01): the shard sends a batch holding a supply completion here.
+        self.post("/v1/memory/reconcile", {"new_epoch": 8, "saved_epoch": 7, "saved_seq": 0})
+        code, ing = self.post("/v1/memory/events_supply", {"events": [other(8, 1)]})
+        self.assertEqual((code, ing["errands_supply"], ing["acked"]), (200, 1, ["8-1"]))
+        code, ing = self.post("/v1/memory/events_nothing", {"events": [other(8, 2)]})
+        self.assertEqual((code, ing["ok"]), (404, False))   # an unknown address reads no row
+
     def test_set_aside_is_reported_and_reported_again_on_a_resend(self):
         self.post("/v1/memory/reconcile", {"new_epoch": 8, "saved_epoch": 7, "saved_seq": 0})
         batch = {"events": [done(8, 1), done(8, 2, facts={"v": 2}), other(8, 3)]}

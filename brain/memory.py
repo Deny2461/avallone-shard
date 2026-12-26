@@ -88,7 +88,8 @@ ERRAND_FACT_KEYS = {"v", "errand", "kind", "route", "sender_id", "sender_map", "
                     "receiver_map", "receiver_town", "played", "memory", "day", "head_start"}
 ERRAND_KIND_ROUTES = {("word", "kin"), ("word", "cousin"), ("word", "standin"), ("ask_after", "kin"),
                       ("ask_after", "cousin"), ("introduce", "contact"),
-                      ("box", "cousin"), ("box", "standin")}       # build 3: a locked box delivered
+                      ("box", "cousin"), ("box", "standin"),       # build 3: a locked box delivered
+                      ("box", "supply")}                            # a supply run delivered, to a town or to a post
 # Build 2 (goods orders): facts version 2 - the townsperson who placed the order is the only person in it. There is no
 # receiver and none is made up (Codex "Goods 2" N9).
 GOODS_FACT_KEYS = {"v", "errand", "kind", "route", "sender_id", "sender_map", "sender_town", "played", "memory",

@@ -683,7 +683,8 @@ town, the line is simply absent: it is never guessed.
 A townsperson may ask a player a favour. Three kinds involve no item: **carry word** to
 someone (done when the message is delivered), **ask after** kin and bring the answer back (done on the return), and an
 **introduction** ("say I sent you": the receiver starts out warmer, and it pays in standing only). A fourth kind, the
-**goods order**, and a fifth, the **locked box**, are described at the end of this section.
+**goods order**, a fifth, the **locked box**, and a sixth, the **supply run**, are described at the end of this
+section.
 
 - **Who asks, and when.** Only someone who knows the player a little: the two have talked on at least two different
   days and the townsperson's regard is not cold. Then it is a matter of chance (one in four by default), with at most
@@ -706,6 +707,10 @@ someone (done when the message is delivered), **ask after** kin and bring the an
   questions keep an offer open: what it pays (a fixed answer) and "say it again" (the stored sentence, word for
   word). Anything else lets the offer lapse. The cost of a wrong yes is small and known: an errand the player did not
   mean to take, which lapses and uses one of the day's allowance.
+- **A fat-fingered yes.** Up to three stray keys that sit next to Enter (such as a quote mark, a semicolon or a
+  bracket) are forgiven after a yes, and a closed list of one-key slips of "yes" ("yse", "yess" and a few more)
+  agree. A slash or a question mark after it does not, and the no list is unchanged. The forgiving was checked
+  against a very large set of generated inputs for any way a no or a question could be read as yes.
 - **An opening line, as a setting.** With it on, a townsperson first asks only whether the traveller has time for a
   job and describes the errand when told to go on. Nothing is agreed by "go on"; the ask that follows still needs
   its own yes.
@@ -799,6 +804,32 @@ No errand of any kind is offered or accepted whose receiver lives in such a town
 The check runs where receivers are picked and again when an offer or a yes is proved; an errand already being
 carried can still be delivered, returned and asked about.
 
+**Supply runs.** A supply run is a locked box with a crate's name and picture, sent along a fixed route: from the
+healers, herbalists, alchemists, provisioners and bakers of Moonglow to a healer at the post in the dungeon, or
+between traders on six town-to-town routes.
+
+- **One data file.** The routes, the cargo names, the four chapters and every line of a run are one file,
+  `brain/supply.json`, checked whole when it is read. A new route is data only. The brain picks the far end, because
+  it already holds both the town list and the list of posts; the shard rolls for a run and fixes the coin once it
+  knows the receiver.
+- **Pay by distance and danger.** A town run pays between two settings; a run to the post pays more for each deeper
+  level. An ask from a sender on a route is a supply run one time in two. A run counts as one of the day's paid
+  errands, and each character may finish a set number of runs to a post a day (one by default, an open run
+  included).
+- **Proof as for a box, plus the route.** At the ask and again at the yes, the brain checks that the sender is a
+  resident with a listed trade in the route's town, and that the receiver is a resident trader of the right kind in
+  the far town or a person on the list of posts, on the same map. Any doubt and the ask becomes an ordinary errand;
+  it never becomes an ordinary box at run pay.
+- **Deploy order cannot lose a run.** The brain says separately that it knows supply runs and that it accepts their
+  finished record. The shard offers, accepts and takes in no run until both are said, and a finished run waiting to
+  be sent is held under its own address until the brain says it accepts it, so an older brain cannot set it aside.
+- **Nothing new is saved in kind.** The crate is the same saved item as the locked box, and a run is an ordinary
+  errand row, so going back to an older program needs only that no crate is being carried. Time allowed for a run
+  counts only while its carrier plays, and staff can list every open run, every unsettled payment and every record
+  still waiting for the brain before going back.
+- **Limits.** Supply runs move no shop stock and change no prices. Only one dungeon has a post. Played by one
+  player.
+
 ### Trade and rank
 
 A townsperson can tell what a character does for a living. With the switch on, a townsfolk request carries the
@@ -859,7 +890,7 @@ a separate, smaller builder instead, and it is kept in two tables of its own.
   second hand, and old by the time it arrives. No made-up story is offered to them.
 - **Switches.** One on the shard for the list, and one each in the brain for the life, the cousin, the operator
   step and the news, all off by default. The way back is the switches; the stored rows stay.
-- **Limits.** A supply run into the dungeon is designed but not built. Played by one player.
+- **Limits.** Played by one player. A supply run can end at a post (see Errands, supply runs).
 
 ## 13. Companions
 
@@ -923,7 +954,8 @@ Avallónë also tunes the game itself. Each rule is a setting in `AvalloneRules`
 
 - one house per character, and house decay off
 - a skill-gain chance multiplier (stock is 1.0)
-- extra follower and stable slots
+- extra follower and stable slots, and follower slots that grow with taming skill: 7 to start, up to 17 with
+  Animal Taming, Animal Lore and Veterinary at 120 (trained skill only; gear never counts)
 - champion spawns on Trammel
 - failed crafts lose half the materials
 - coloured woods without Mondain's Legacy
@@ -941,11 +973,12 @@ Avallónë also tunes the game itself. Each rule is a setting in `AvalloneRules`
 - opening your own paperdoll is not held up by the wait between actions
 - more wildlife: extra animal-only spawn points for the empty land of the two old lands, as a data file loaded
   once with the stock spawner import; a few of them hold a wandering healer
+- a banker in Cove, placed from the same kind of data file
 
 ## 17. Testing and review
 
-- **Tests:** about 650 C# tests for the Avallónë code inside a content test suite of about 2,700, and about
-  1,270 brain tests. Privately there is also a byte-identical "golden" check that compares prompts with an earlier
+- **Tests:** about 680 C# tests for the Avallónë code inside a content test suite of about 2,800, and about
+  1,290 brain tests. Privately there is also a byte-identical "golden" check that compares prompts with an earlier
   revision; it needs the private history, so it is not in the public copy.
 - **Model trials:** a harness replays fixed conversations against candidate models, measuring speed and
   checking persona, era and refusal behaviour, before any model change.

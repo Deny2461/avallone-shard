@@ -17,10 +17,12 @@ public partial class ErrandBox : LockableContainer
     [SerializableField(0, setter: "private")]
     private int _errand;
 
-    public ErrandBox(int errand, string receiver) : base(0x9AA)
+    // A supply run's crate is this same item under another name and picture, so that no new kind of item is ever saved.
+    public ErrandBox(int errand, string receiver, string cargo = null) : base(cargo == null ? 0x9AA : 0x9A9)
     {
         _errand = errand;
-        Name = string.IsNullOrWhiteSpace(receiver) ? "a locked box" : $"a locked box for {receiver}";
+        var what = cargo == null ? "a locked box" : $"a crate of {cargo}";
+        Name = string.IsNullOrWhiteSpace(receiver) ? what : $"{what} for {receiver}";
         KeyValue = (uint)Utility.RandomMinMax(1, int.MaxValue); // never 0, and no key is ever made for it
         LockLevel = ILockpickable.CannotPick;
         MaxLockLevel = 0;
