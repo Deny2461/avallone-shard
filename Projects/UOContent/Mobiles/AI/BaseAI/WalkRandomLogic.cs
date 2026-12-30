@@ -97,6 +97,12 @@ public abstract partial class BaseAI
 
     private void WalkRandomWithHome(int chanceToNotMove, int chanceToDir, int steps)
     {
+        // Avallone: townsfolk off the leash walk to a spot inside their range, stand, and pick another (Leash.cs).
+        if (Server.Avallone.AI.Leash.TryStroll(this))
+        {
+            return;
+        }
+
         if (Mobile.RangeHome == 0)
         {
             if (Mobile.Location != Mobile.Home)

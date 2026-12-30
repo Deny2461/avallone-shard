@@ -63,9 +63,16 @@ toward NPCs who "do their own thing".
 
 ### Phase 6 — Daily life (started December 2026)
 
-First step: more ordinary people in each town who are not shopkeepers (labourers, beggars, off-duty guards,
-travellers at the inns and others), each with a stored life and a home among the town's empty houses, who may
-talk to each other or say a word in passing. Tried first in two towns. The daily routines below come next.
+| Step | Delivers | |
+|---|---|---|
+| Residents | Sixteen ordinary people who are not shopkeepers, in two towns, each with a written character, a stored life and a few lines said in passing | ✅ |
+| Routines, first slice | Two residents keep a morning timetable at a dock: the walk along the roads, tasks, a rest, and a greeting when they meet | ✅ |
+| Talk between townsfolk | Two townsfolk trade a few model-written lines about everyday things; a player's conversation comes first | ✅ |
+| Town chatter | In every town the people of 42 trades do small acts, call out and open talk with a neighbour; stop to watch and something more happens; about one line in eight touches the lore of the land | ✅ |
+| Strolling | Ordinary townsfolk walk a few tiles from their place and stand a while | ✅ |
+
+Live, and so far played by one player. Still to come: afternoons and evenings, routines for the other residents,
+and fuller towns.
 
 ### Phase 5 — Named NPCs and rumours (paused December 2026)
 
@@ -119,9 +126,8 @@ Gemma 4 26B model (November 2026). Mood went live on it.
 ## Coming next
 
 ### Phase 6 — Daily life, the rest 💡
-NPC schedules (sleep, work, tavern, temple), driven by cheap deterministic code, with the model adding
-colour. This includes **villagers talking to each other** within earshot, built so a player's words always
-come first and NPC speech never sets off an endless chain.
+Full NPC schedules (sleep, work, tavern, temple) for many more people, driven by cheap deterministic code, with
+the model adding colour. The first pieces are live (see In progress above).
 
 ### Phase 7 — Enemies with personality 💡
 Brigand leaders, orc captains and liches who taunt, bargain, threaten, parley and surrender, aware of who

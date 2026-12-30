@@ -110,6 +110,28 @@ public abstract partial class BaseWanderer : BaseCreature
 
     public virtual string FirstName => Name?.Split(' ')[0] ?? "";
 
+    // Walking pace on a trip (Routines walking fix, 2026-12-27). BaseWanderer has no row in Data/npc-speeds.json, so it
+    // falls to the Medium class: 1.05 s a step in passive mode, the idle amble, which shows on a trip as step, pause,
+    // step (measured on dev: steps 1.1-1.3 s apart). While a trip lasts and he moves in ordinary passive mode, his
+    // resolved step pace is at most TravelPace, just slower than the 400 ms walk animation, so the steps flow and still
+    // go out as walks (424 ms measured on dev). Nothing is written to the saved or staff-set speed fields: the pace is
+    // worked out on each read, so a save, a load, a staff edit or a rollback never sees it (Routines 3 review).
+    // Fights (active mode), herding and anything off a trip resolve exactly as the engine does for any creature.
+    public const double TravelPace = 0.42;
+
+    [CommandProperty(AccessLevel.GameMaster)]
+    public override double CurrentMoveSpeed
+    {
+        get
+        {
+            var pace = base.CurrentMoveSpeed;
+
+            return TravelTarget != null && TargetLocation == null && CurrentSpeed == PassiveSpeed
+                ? Math.Min(pace, TravelPace)
+                : pace;
+        }
+    }
+
     public WandererPlace TravelTarget => _goal == Goal.Traveling ? _target : null;
     public bool IsRecovering => _goal == Goal.Recovering;
 

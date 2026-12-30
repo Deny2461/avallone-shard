@@ -220,6 +220,13 @@ public static class AvalloneSpawns
                 _posts[name] = e;
             }
 
+            // Phase 6 step 1: a resident's spawner is made only while avallone.residents.placed is on. One already made
+            // is left alone either way (the way back is a GM removing it; it is a stock spawner of a stock Actor).
+            if (!existing.ContainsKey(name) && Server.Avallone.Townsfolk.Residents.HoldBack(e.Key))
+            {
+                continue;
+            }
+
             if (existing.TryGetValue(name, out var have))
             {
                 if (e.Items?.Count > 0 && AdjustScatter(have, e))

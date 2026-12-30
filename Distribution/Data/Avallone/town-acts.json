@@ -1,0 +1,2546 @@
+{
+  "version": 2,
+  "note": "Town chatter (the owner, chat, 2026-12-30): small trade acts, call-outs and openers for ordinary townsfolk. acts = shown as an emote; calls = spoken; both = an emote then a spoken line; work = what the brain is told the speaker is doing; openers = said to another townsperson by name; replies = the fixed answer when the model writes none. Version 2 (the owner, chat, 2026-12-30): lines from the lore of the land - the Virtues, the shrines and the old tales; towns = lines anyone in that town of Virtue may say; tales = old tales anyone may say; a trade's lore and loreBoth, and loreOpeners and loreReplies, are its lore-flavoured lines; all of these are drawn only within the lore share (avallone.chatter.lorePercent). And trades for the blue-named town characters.",
+  "openers": [
+    "Busy day, {name}?",
+    "Any news, {name}?",
+    "{name}! Have you heard the latest?",
+    "How's trade, {name}?",
+    "You look like you've something to say, {name}.",
+    "{name}, a word, if you've a moment.",
+    "Well, {name}, what do you make of it all?",
+    "Still here, {name}? So am I.",
+    "Quiet today, isn't it, {name}?",
+    "{name}, settle something for me.",
+    "Any customers your way, {name}?",
+    "I was just thinking of you, {name}.",
+    "There you are, {name}.",
+    "{name}, you'll never guess.",
+    "What's the word, {name}?",
+    "Keeping busy, {name}?",
+    "{name}! Just who I wanted.",
+    "Slow going today, {name}.",
+    "Tell me something good, {name}.",
+    "Mind if I bend your ear, {name}?",
+    "Honestly now, {name}. How is trade?",
+    "Still honest, {name}? It must be costing you."
+  ],
+  "replies": [
+    "Can't complain. Well, I can, but who'd listen.",
+    "Same as ever.",
+    "Ask me again tomorrow.",
+    "Busy enough.",
+    "Don't get me started.",
+    "Not now, I've my hands full.",
+    "Hm? Oh. Fine, fine.",
+    "You know how it is.",
+    "Better than yesterday.",
+    "I'll tell you later.",
+    "Nothing worth the telling.",
+    "Could be worse. Has been.",
+    "Honestly? No. But thank you.",
+    "Ask me again when I have eaten.",
+    "Truth be told, I was not listening.",
+    "Courage. That is all I will say."
+  ],
+  "families": [
+    {
+      "key": "waiter",
+      "roles": [
+        "waiter"
+      ],
+      "work": [
+        "waiting on tables",
+        "carrying plates and mugs"
+      ],
+      "acts": [
+        "wipes down a table with a rag",
+        "balances four mugs in one hand",
+        "counts coins into an apron pocket",
+        "straightens a wobbling stool",
+        "sweeps crumbs off a bench",
+        "stacks empty bowls against one hip",
+        "tops up a mug without being asked",
+        "sidesteps a chair without looking"
+      ],
+      "calls": [
+        "Stew's hot! Sit anywhere!",
+        "Two ales and a pie for the corner table!",
+        "Who ordered the mutton? Anyone? Mutton!",
+        "Mind your elbows, tray coming through!",
+        "Bread's extra, the gossip is free!",
+        "Table by the fire's free, if you're quick!",
+        "No, we don't do half a pie. Never have.",
+        "Kitchen closes when the cook says so, and the cook's in a mood!"
+      ],
+      "both": [
+        [
+          "drops a spoon",
+          "That one's clean. It was clean."
+        ],
+        [
+          "peers into a mug",
+          "Whose is this? Speak now or it's mine."
+        ],
+        [
+          "sniffs a bowl",
+          "That's yesterday's. Don't tell the cook I said."
+        ],
+        [
+          "waves a rag at the door",
+          "In or out, you're letting the warm escape!"
+        ]
+      ],
+      "lore": [
+        "Honest portions here, by the Virtues. Small, but honest.",
+        "Compassion is free. The second helping is not."
+      ],
+      "loreBoth": [
+        [
+          "sets down a bowl nobody ordered",
+          "On the house. Call it Sacrifice, and tell no one."
+        ]
+      ]
+    },
+    {
+      "key": "bard",
+      "roles": [
+        "bard",
+        "bard guildmaster",
+        "bard guildmistress",
+        "renowned minstrel",
+        "impresario"
+      ],
+      "work": [
+        "practising a song",
+        "tuning an instrument"
+      ],
+      "acts": [
+        "tunes a string and winces",
+        "hums a few bars, then starts over",
+        "taps out a rhythm on one knee",
+        "mouths the words to a verse",
+        "bows to nobody in particular",
+        "plucks three notes and listens to them fade",
+        "counts beats on both hands"
+      ],
+      "calls": [
+        "A coin for a song, friend? Two and I'll stop.",
+        "Any requests? Nothing sad before noon.",
+        "I take requests, and I take offence. Choose wisely.",
+        "A new ballad tonight! Well. New words, old tune.",
+        "Stay a moment, the second verse is the good one!"
+      ],
+      "both": [
+        [
+          "sings",
+          "Oh, the road to Yew is long and green, and longer still with no ale between..."
+        ],
+        [
+          "sings",
+          "A miner's wife in Minoc town, she sold his pick and bought a gown..."
+        ],
+        [
+          "sings",
+          "The tide comes in at Vesper quay, it never brings my love to me..."
+        ],
+        [
+          "sings",
+          "Three bold knights rode out from Trinsic gate, and two came home, and one came late..."
+        ],
+        [
+          "sings",
+          "Pour me one for the dusty road, and one for the weary horse that's owed..."
+        ],
+        [
+          "sings",
+          "Sleep, my child, the moons are high, the gate is shut, the wolves go by..."
+        ],
+        [
+          "sings",
+          "The baker's lad of Britain square, he lost his heart and half his wares..."
+        ],
+        [
+          "sings",
+          "Gold in the hills and none in my purse, I'd sing it sweeter but I can't sing worse..."
+        ],
+        [
+          "clears a throat",
+          "No, no. Too high. Again."
+        ],
+        [
+          "strums once",
+          "That string is going to snap. Not today. But soon."
+        ]
+      ],
+      "lore": [
+        "A song for each Virtue, and I know seven. Humility escapes me.",
+        "They want the ballad of Mondain again. It ends the same way every time."
+      ],
+      "loreBoth": [
+        [
+          "tunes a string and hums a hymn of the shrines",
+          "Eight verses, one for each Virtue. Sit down, it is long."
+        ]
+      ]
+    },
+    {
+      "key": "tailor",
+      "roles": [
+        "tailor",
+        "weaver",
+        "tailor guildmaster",
+        "tailor guildmistress"
+      ],
+      "work": [
+        "sewing a garment",
+        "cutting cloth"
+      ],
+      "acts": [
+        "bites off a thread",
+        "holds a sleeve up to the light and frowns",
+        "shakes out a bolt of cloth",
+        "threads a needle on the third try",
+        "measures a length of cloth against one arm",
+        "unpicks a seam, stitch by stitch",
+        "smooths a hem flat with one palm",
+        "winds loose yarn into a ball",
+        "pins a pattern and steps back to look"
+      ],
+      "calls": [
+        "Hems taken up while you wait!",
+        "Good wool, fair price! Feel it, go on!",
+        "A cloak for the road? Winter's not done with us!",
+        "Mending done by evening, if you're not fussy!",
+        "That colour would suit you. I'm never wrong.",
+        "Buttons! Bone, brass and horn!"
+      ],
+      "both": [
+        [
+          "pricks a finger",
+          "Ow! Where's my thimble..."
+        ],
+        [
+          "pricks a finger",
+          "Every time. Every single time."
+        ],
+        [
+          "squints at a stitch",
+          "Crooked. Out it comes."
+        ],
+        [
+          "drops a pin",
+          "Nobody move. Nobody move!"
+        ],
+        [
+          "tugs at a knot",
+          "Who tangled this? I did. I tangled this."
+        ]
+      ],
+      "lore": [
+        "An honest seam, by the Virtues. Pull it and see.",
+        "Humility is a plain grey cloak. Nobody ever orders one."
+      ],
+      "loreBoth": [
+        [
+          "stitches a small ankh inside a collar",
+          "For luck. No charge for the ankh."
+        ]
+      ]
+    },
+    {
+      "key": "baker",
+      "roles": [
+        "baker"
+      ],
+      "work": [
+        "kneading dough",
+        "baking bread"
+      ],
+      "acts": [
+        "kneads dough, flour to the elbows",
+        "slaps a loaf onto the board",
+        "blows flour off the counter",
+        "dusts both hands on an apron",
+        "scores the top of a loaf with a knife",
+        "pulls a tray from the oven and steps back from the heat",
+        "taps the bottom of a loaf and listens",
+        "punches down a bowl of risen dough",
+        "brushes a crust with butter"
+      ],
+      "calls": [
+        "Fresh bread! Still warm!",
+        "Last of the honey cakes, who wants them?",
+        "Pies! Meat, apple, and one I'm not sure about!",
+        "Day-old loaves, half price! Good for soup!",
+        "Sweet rolls, hot from the oven!",
+        "Buy two and I'll forget I saw you take a third!"
+      ],
+      "both": [
+        [
+          "sneezes in a cloud of flour",
+          "Bless me. Somebody has to."
+        ],
+        [
+          "sniffs the air",
+          "Is that... no. No! The buns!"
+        ],
+        [
+          "licks a thumb",
+          "More honey. Always more honey."
+        ],
+        [
+          "pokes a flat loaf",
+          "Well, you're not going to rise now, are you."
+        ],
+        [
+          "wipes a floury brow",
+          "Up before the sun again, and for what? Crumbs."
+        ]
+      ],
+      "lore": [
+        "Honest loaves, full weight, by the Virtues!",
+        "A dozen is twelve here. I was raised near a shrine."
+      ],
+      "loreBoth": [
+        [
+          "sets one loaf aside on the sill",
+          "That one is for the shrine. Hands off."
+        ]
+      ]
+    },
+    {
+      "key": "cook",
+      "roles": [
+        "cook"
+      ],
+      "work": [
+        "cooking over the hearth",
+        "chopping vegetables"
+      ],
+      "acts": [
+        "tastes the pot and adds salt",
+        "chops an onion and wipes an eye",
+        "stirs the pot without looking at it",
+        "sharpens a knife on a stone",
+        "skims the fat off a broth",
+        "plucks a bird, feathers everywhere",
+        "cracks two eggs one-handed",
+        "fans smoke away from the hearth",
+        "pinches a herb and smells it"
+      ],
+      "calls": [
+        "Who let the fire go down?",
+        "It's done when I say it's done!",
+        "Out of my kitchen unless you're carrying water!",
+        "Roast's on! An hour, no sooner!",
+        "If you want it faster, cook it yourself!",
+        "Hot broth, good for what ails you!"
+      ],
+      "both": [
+        [
+          "tastes a spoonful",
+          "Needs something. Doesn't everything."
+        ],
+        [
+          "lifts a lid",
+          "Who's been at this? There was more."
+        ],
+        [
+          "sniffs a fish",
+          "Fresh this morning, my eye."
+        ],
+        [
+          "burns a finger",
+          "Hot! Hot. Yes. That's what fire does."
+        ],
+        [
+          "waves a ladle",
+          "Next one who says it wants salt gets the ladle."
+        ]
+      ],
+      "lore": [
+        "Compassion is the first Virtue of a cook. Salt is the second.",
+        "I name the stew honestly. That is why nobody asks."
+      ],
+      "loreBoth": [
+        [
+          "tastes the pot and winces",
+          "Honesty compels me. It needs another hour."
+        ]
+      ]
+    },
+    {
+      "key": "barkeeper",
+      "roles": [
+        "barkeeper",
+        "tavern keeper"
+      ],
+      "work": [
+        "tending the bar",
+        "wiping mugs"
+      ],
+      "acts": [
+        "polishes a mug",
+        "taps a fresh keg",
+        "wipes the counter in slow circles",
+        "holds a mug to the light and scratches at a spot",
+        "chalks a mark on the tab board",
+        "rolls an empty cask toward the door",
+        "trims a candle wick",
+        "slides a mug down the counter",
+        "counts the till and frowns"
+      ],
+      "calls": [
+        "Settle your tab before you settle in!",
+        "Last one's on the house. No, not really.",
+        "Ale, mead, cider! Water if you must!",
+        "First mug buys you a seat, second buys you my patience!",
+        "No singing before sundown. House rule.",
+        "What'll it be? And don't say the usual, I don't know you."
+      ],
+      "both": [
+        [
+          "sniffs a mug",
+          "That's the good barrel. Don't get used to it."
+        ],
+        [
+          "leans on the counter",
+          "I've heard that story. It was better last week."
+        ],
+        [
+          "eyes the door",
+          "If that's the tax man, I'm not here."
+        ],
+        [
+          "rubs at a stain",
+          "Been here longer than I have, that one."
+        ],
+        [
+          "tosses a rag over one shoulder",
+          "Quiet night. Don't say it. It'll hear you."
+        ]
+      ],
+      "lore": [
+        "Honest measure, by the Virtues. I only water the water.",
+        "To Truth, Love and Courage! Mostly Courage, at this hour."
+      ],
+      "loreBoth": [
+        [
+          "polishes a mug and holds it to the light",
+          "Clean enough for a shrine. Nearly."
+        ]
+      ]
+    },
+    {
+      "key": "innkeeper",
+      "roles": [
+        "innkeeper"
+      ],
+      "work": [
+        "keeping the inn",
+        "making up the beds"
+      ],
+      "acts": [
+        "shakes out a blanket",
+        "counts keys on a ring",
+        "runs a finger along a shelf and checks it for dust",
+        "writes a name in the ledger",
+        "plumps a pillow and tucks it under one arm",
+        "trims a lamp",
+        "sweeps the step",
+        "folds a sheet, corner to corner",
+        "listens at the stair, then shakes a head",
+        "wipes the ankh above the door with a sleeve"
+      ],
+      "calls": [
+        "Beds! Clean straw, changed this week!",
+        "A room for the night? Stable's round the back!",
+        "Boots off at the door, if you please!",
+        "Hot water's a copper more, and worth it!",
+        "One room left, and it's the quiet one!",
+        "Pay tonight, sleep tonight. That's the order of it."
+      ],
+      "both": [
+        [
+          "jingles a ring of keys",
+          "One of these fits. I'm nearly sure."
+        ],
+        [
+          "squints at the ledger",
+          "Is that a name or did the quill slip?"
+        ],
+        [
+          "looks at the ceiling",
+          "If that's the roof again, I don't want to know."
+        ],
+        [
+          "sniffs a blanket",
+          "It'll do. It's done before."
+        ],
+        [
+          "taps the ledger",
+          "Somebody left without paying. Somebody always does."
+        ]
+      ],
+      "lore": [
+        "A bed for any traveller. Compassion, they call it. Six coppers, I call it.",
+        "Pilgrims for the shrine get the quiet room. They rise too early for the rest."
+      ],
+      "loreBoth": []
+    },
+    {
+      "key": "smith",
+      "roles": [
+        "blacksmith",
+        "weaponsmith",
+        "armorer",
+        "blacksmith guildmaster",
+        "blacksmith guildmistress"
+      ],
+      "work": [
+        "working at the forge",
+        "hammering hot iron"
+      ],
+      "acts": [
+        "hammers a blade flat",
+        "plunges hot iron into the trough",
+        "wipes soot from a brow",
+        "pumps the bellows",
+        "sights down the edge of a blade",
+        "turns a glowing bar in the coals",
+        "knocks scale off the anvil",
+        "tests a rivet with a thumb",
+        "oils a hinge and works it back and forth",
+        "buffs a helm with a rag"
+      ],
+      "calls": [
+        "Edges put on while you wait!",
+        "Good steel! Not cheap, but good!",
+        "Dented helm? Bring it here, not to the tinker!",
+        "Nails by the hundred, shoes by the four!",
+        "Mind the sparks!",
+        "A blade's only as good as the arm. I only sell the blade."
+      ],
+      "both": [
+        [
+          "shakes a stung hand",
+          "Missed. Don't look at me."
+        ],
+        [
+          "holds up a blade",
+          "See that? Straight as the road to Trinsic."
+        ],
+        [
+          "kicks the coal bin",
+          "Empty again. Who's eating it?"
+        ],
+        [
+          "squints at a crack",
+          "No. No, start over."
+        ]
+      ],
+      "lore": [
+        "Valor is fine. Valor with a good breastplate is better.",
+        "An honest edge, by the Virtues. It will not flatter you."
+      ],
+      "loreBoth": [
+        [
+          "holds a blade to the light and sights along it",
+          "True as the Principle. Well, nearly true."
+        ]
+      ]
+    },
+    {
+      "key": "farmer",
+      "roles": [
+        "farmer",
+        "beekeeper"
+      ],
+      "work": [
+        "tending the crops",
+        "sorting the harvest"
+      ],
+      "acts": [
+        "leans on a hoe and squints at the sky",
+        "rubs soil between two fingers",
+        "pulls a weed and tosses it aside",
+        "shades both eyes and looks down the row",
+        "knocks mud off a boot",
+        "ties up a sack with twine",
+        "tips a basket to check the bottom",
+        "scatters a handful of grain",
+        "bites a carrot and nods"
+      ],
+      "calls": [
+        "Rain by evening, mark me.",
+        "Eggs! Fresh this morning!",
+        "Turnips, onions, good and firm!",
+        "Apples! The worms have barely touched them!",
+        "Honey in the comb, while it lasts!",
+        "Cabbages! Big as your head, some bigger!"
+      ],
+      "both": [
+        [
+          "sniffs the wind",
+          "Frost tonight. Cover the beans."
+        ],
+        [
+          "holds up a turnip",
+          "Now that's a turnip."
+        ],
+        [
+          "looks at the sky",
+          "Too dry, then too wet. Never just right."
+        ],
+        [
+          "shoos a crow",
+          "Go on! Eat somebody else's living!"
+        ],
+        [
+          "counts on fingers",
+          "Sow, weed, pick, sell, and the Crown takes its bite."
+        ]
+      ],
+      "lore": [
+        "Humility comes easy with a turnip crop like mine.",
+        "Sacrifice, the shrine says. The crows have taken theirs already."
+      ],
+      "loreBoth": [
+        [
+          "crumbles a clod of earth between two fingers",
+          "Honest soil. It promises nothing and keeps its word."
+        ]
+      ]
+    },
+    {
+      "key": "rancher",
+      "roles": [
+        "rancher"
+      ],
+      "work": [
+        "minding the herd",
+        "mending a fence"
+      ],
+      "acts": [
+        "counts the herd, loses count, starts again",
+        "leans on a fence rail",
+        "coils a length of rope",
+        "whistles two notes across the yard",
+        "checks a hoof and sets it down again",
+        "forks hay over the rail",
+        "scratches a cow behind the ear",
+        "tightens a gate latch",
+        "scans the tree line, slowly"
+      ],
+      "calls": [
+        "Wool! Clean fleece, this season's!",
+        "Good milk cow for sale! Gentle as anything!",
+        "Mind the gate! Mind the gate!",
+        "Hides and horn, fair weight!",
+        "Don't stand behind that one. Trust me.",
+        "Fresh milk, still warm!"
+      ],
+      "both": [
+        [
+          "counts under a breath",
+          "Nineteen. There were twenty. There were twenty!"
+        ],
+        [
+          "sniffs the air",
+          "Wolf sign up the hill again. I'd swear to it."
+        ],
+        [
+          "pats a fence post",
+          "That'll hold. That'll hold till it doesn't."
+        ],
+        [
+          "looks at a boot",
+          "Well. That's ranching."
+        ],
+        [
+          "whistles sharply",
+          "Not you! The other one!"
+        ]
+      ],
+      "lore": [
+        "A sheep knows nothing of Virtue. A goat knows, and chooses otherwise.",
+        "Compassion, yes. But that ram started it."
+      ],
+      "loreBoth": [
+        [
+          "counts the flock twice over",
+          "Honesty is counting again when the number suits you."
+        ]
+      ]
+    },
+    {
+      "key": "animal trainer",
+      "roles": [
+        "animal trainer"
+      ],
+      "work": [
+        "seeing to the animals",
+        "grooming a horse"
+      ],
+      "acts": [
+        "holds out a flat palm and waits",
+        "brushes down a flank",
+        "checks a set of teeth",
+        "clicks a tongue softly",
+        "untangles a lead rope",
+        "fills a water trough",
+        "picks straw out of a mane",
+        "ducks a swinging tail",
+        "shakes a feed bucket"
+      ],
+      "calls": [
+        "Horses! Sound in wind and limb!",
+        "Stabling by the day or the week!",
+        "Pack beasts for the long road!",
+        "Don't feed them, please! They'll never forgive me!",
+        "A good dog's worth two guards and eats less!",
+        "Gentle ones for beginners, lively ones for fools!"
+      ],
+      "both": [
+        [
+          "jerks back a hand",
+          "He doesn't bite. That was a greeting."
+        ],
+        [
+          "whispers to a horse",
+          "No, I don't know either. Just stand still."
+        ],
+        [
+          "rubs a bruised shin",
+          "She kicks left. I know she kicks left."
+        ],
+        [
+          "offers an apple",
+          "Go on. Go on. Fine, I'll eat it."
+        ],
+        [
+          "looks over a stall door",
+          "Who chewed this? Don't all look away at once."
+        ]
+      ],
+      "lore": [
+        "Patience is not one of the eight. It ought to be.",
+        "A dog has Honor. A cat has opinions."
+      ],
+      "loreBoth": [
+        [
+          "offers a scrap from an open palm",
+          "Compassion first. Then the lead."
+        ]
+      ]
+    },
+    {
+      "key": "alchemist",
+      "roles": [
+        "alchemist",
+        "herbalist"
+      ],
+      "work": [
+        "mixing a potion",
+        "sorting reagents"
+      ],
+      "acts": [
+        "holds a vial to the light and swirls it",
+        "grinds something in a mortar",
+        "sniffs a jar and recoils",
+        "counts drops into a flask",
+        "corks a bottle and gives it a shake",
+        "wafts a hand over a bubbling pot",
+        "sorts dried roots into piles",
+        "wipes a stain that will not come out",
+        "labels a bottle in tiny letters"
+      ],
+      "calls": [
+        "Cures and tonics! Most of them tested!",
+        "Ginseng, garlic, mandrake! Fresh in!",
+        "Something for the road? Something for the night after?",
+        "Don't touch the green one!",
+        "Healing draughts, strong ones, fair price!",
+        "If it smokes, it's working. Probably."
+      ],
+      "both": [
+        [
+          "sniffs a flask",
+          "That's either ready or ruined."
+        ],
+        [
+          "jumps back from a pop",
+          "That was meant to happen. Mostly."
+        ],
+        [
+          "squints at a label",
+          "Is that a three or an eight? It matters."
+        ],
+        [
+          "tastes a fingertip",
+          "Hm. Shouldn't have done that."
+        ],
+        [
+          "shakes a bottle",
+          "Yesterday this was blue."
+        ]
+      ],
+      "lore": [
+        "Honest labels, by the Virtues. Read them before you drink.",
+        "Truth is a Principle. So is not sniffing that flask."
+      ],
+      "loreBoth": [
+        [
+          "holds a vial to the light and frowns",
+          "Honesty compels me. That one is mostly water."
+        ]
+      ]
+    },
+    {
+      "key": "mage",
+      "roles": [
+        "mage",
+        "mage guildmaster",
+        "mage guildmistress",
+        "Holy Mage",
+        "Conjurer"
+      ],
+      "work": [
+        "studying a spellbook",
+        "sorting scrolls"
+      ],
+      "acts": [
+        "turns a page with one careful finger",
+        "mutters a word and shakes a head",
+        "traces a shape in the air and rubs it out",
+        "counts reagents into a pouch",
+        "blows dust off a book",
+        "stares at a candle flame, unblinking",
+        "sorts scrolls by ribbon",
+        "taps a crystal and listens",
+        "marks a place in a book with a feather"
+      ],
+      "calls": [
+        "Scrolls and reagents! Know what you're buying!",
+        "Moonstones, both kinds!",
+        "Spellbooks! Blank ones cost less and do less!",
+        "No, I can't make anyone love you. Next!",
+        "Black pearl, bloodmoss, spider's silk!",
+        "Ask before you touch. Some of it touches back."
+      ],
+      "both": [
+        [
+          "reads a line twice",
+          "That can't be right. That would be a fireball."
+        ],
+        [
+          "snaps a book shut",
+          "Somebody's been writing in the margins again."
+        ],
+        [
+          "rubs both eyes",
+          "Three hours, and it was a spelling mistake."
+        ],
+        [
+          "sniffs a pouch",
+          "Stale. They sold me stale nightshade."
+        ],
+        [
+          "glances at the ceiling",
+          "It's stopped glowing. Good. I think good."
+        ]
+      ],
+      "lore": [
+        "Truth, Love and Courage. And eight reagents, if we are counting.",
+        "Mondain wanted to live for ever. Read the end of the tale before you envy him."
+      ],
+      "loreBoth": [
+        [
+          "turns a page and taps a line of old script",
+          "They say his gem held the whole world. A poor place to keep it."
+        ]
+      ]
+    },
+    {
+      "key": "healer",
+      "roles": [
+        "healer",
+        "wandering healer",
+        "healer guildmaster",
+        "healer guildmistress"
+      ],
+      "work": [
+        "rolling bandages",
+        "seeing to the sick"
+      ],
+      "acts": [
+        "rolls a strip of clean linen",
+        "washes both hands in a basin",
+        "counts bandages into a satchel",
+        "crushes a leaf and smells it",
+        "checks the edge of a small blade",
+        "folds a blanket over one arm",
+        "pours water from a ewer, carefully",
+        "ties a bundle of herbs to dry",
+        "looks a passer-by up and down, out of habit"
+      ],
+      "calls": [
+        "Bandages, clean ones! Take more than you think!",
+        "If it's bleeding, come in! If it's only pride, walk it off!",
+        "Don't wait till it goes green!",
+        "Going out past the walls? Come and see me first!",
+        "Wash it, bind it, leave it alone!",
+        "Mind how you go out there. I've enough work."
+      ],
+      "both": [
+        [
+          "shakes a head",
+          "Told them to rest it. Nobody rests it."
+        ],
+        [
+          "holds up a bandage",
+          "This is not a rag. Who used this as a rag?"
+        ],
+        [
+          "counts a satchel",
+          "Short again. The dungeons are busy."
+        ],
+        [
+          "sighs",
+          "They always come back. Never when I say to."
+        ],
+        [
+          "looks toward the gate",
+          "Somebody's coming home on a cart tonight. I can feel it."
+        ]
+      ],
+      "lore": [
+        "Compassion costs nothing. The bandages are four coppers.",
+        "The shrine mends the spirit. I see to the rest of you."
+      ],
+      "loreBoth": [
+        [
+          "touches the ankh at the collar",
+          "Sacrifice is a Virtue. Bleeding on my floor is not."
+        ]
+      ]
+    },
+    {
+      "key": "banker",
+      "roles": [
+        "banker",
+        "minter"
+      ],
+      "work": [
+        "counting coin",
+        "keeping the ledger"
+      ],
+      "acts": [
+        "counts a stack of coins, twice",
+        "bites a coin and nods",
+        "runs a finger down a column of figures",
+        "weighs a pouch on a small scale",
+        "locks a drawer and tries the handle",
+        "blots a page of the ledger",
+        "sorts coins into neat towers",
+        "holds a coin up and turns it to the light",
+        "sharpens a quill"
+      ],
+      "calls": [
+        "Deposits here! Safe as the castle wall!",
+        "Next! Have your mark ready!",
+        "No, we don't lend. We keep.",
+        "Gold weighed fair, every coin counted!",
+        "The vault is locked whether I'm smiling or not!",
+        "Checks drawn while you wait!"
+      ],
+      "both": [
+        [
+          "counts under a breath",
+          "Forty-eight, forty-nine. Somebody talk and I start again."
+        ],
+        [
+          "squints at a coin",
+          "Clipped. People think I can't tell."
+        ],
+        [
+          "taps the ledger",
+          "It balances. It always balances. Eventually."
+        ],
+        [
+          "drops a coin and freezes",
+          "Nobody move. I heard where it went."
+        ],
+        [
+          "sighs at a column",
+          "The Crown's share first. Always first."
+        ]
+      ],
+      "lore": [
+        "Honesty is a Virtue. It is also the only thing keeping me employed.",
+        "Every coin counted, by the Virtues. Twice, by habit."
+      ],
+      "loreBoth": [
+        [
+          "weighs a coin on one finger",
+          "Honest gold has a ring to it. This one mumbles."
+        ]
+      ]
+    },
+    {
+      "key": "provisioner",
+      "roles": [
+        "provisioner",
+        "merchant guildmaster",
+        "merchant guildmistress",
+        "Imperial Minister of Trade"
+      ],
+      "work": [
+        "minding the shop",
+        "stocking the shelves"
+      ],
+      "acts": [
+        "checks a list and ticks something off",
+        "restacks a pile of sacks",
+        "weighs out dried beans",
+        "ties a parcel with string",
+        "counts candles into a box",
+        "chalks a new price on a slate",
+        "tests a lantern's wick",
+        "tightens the lid on a barrel",
+        "dusts a shelf with one sleeve"
+      ],
+      "calls": [
+        "Torches, rope, lamp oil! Don't leave town without them!",
+        "Everything for the road, and most things for the pot!",
+        "Backpacks! Stitched to last!",
+        "Buying or looking? Looking's free today!",
+        "Salt beef, hard bread, it keeps forever and tastes like it!",
+        "Prices are up because the roads are bad. Take it up with the roads."
+      ],
+      "both": [
+        [
+          "counts a shelf",
+          "Twelve. I had thirteen. I'm watching all of you."
+        ],
+        [
+          "sniffs a sack",
+          "Damp's got in. Half price, then."
+        ],
+        [
+          "looks at a slate",
+          "Did I write that price? That's a good price. Too good."
+        ],
+        [
+          "holds up a rope",
+          "Ten paces of this has saved more lives than any sword."
+        ],
+        [
+          "shakes an empty box",
+          "Sold out again and the cart's not due till the week's end."
+        ]
+      ],
+      "lore": [
+        "Off to a shrine? Take rope. Nobody ever takes enough rope.",
+        "Honest goods, honest prices. One of those is open to offers."
+      ],
+      "loreBoth": [
+        [
+          "ties a pilgrim's pack shut",
+          "Bread, water, a candle. The Humility you bring yourself."
+        ]
+      ]
+    },
+    {
+      "key": "butcher",
+      "roles": [
+        "butcher"
+      ],
+      "work": [
+        "cutting meat",
+        "hanging sausages"
+      ],
+      "acts": [
+        "wipes a cleaver on an apron",
+        "hangs a string of sausages",
+        "sharpens a knife in long strokes",
+        "weighs a cut and adds a little more",
+        "shoos a fly",
+        "wraps a joint in cloth",
+        "scrubs the block with salt",
+        "trims fat with three quick cuts",
+        "chases a dog off with a look"
+      ],
+      "calls": [
+        "Mutton, pork, good and fresh!",
+        "Sausages! Don't ask, just eat!",
+        "Bones for the pot, a copper the bag!",
+        "Fresh today! Ask me about yesterday and I'll deny it!",
+        "A nice shoulder for the feast day!",
+        "Bacon! Smoked it myself!"
+      ],
+      "both": [
+        [
+          "thumps the block",
+          "Now that's a chop."
+        ],
+        [
+          "eyes a dog in the doorway",
+          "Not today. Not ever. Go on."
+        ],
+        [
+          "holds up a cut",
+          "Look at the marbling. No, look at it."
+        ],
+        [
+          "counts sausages",
+          "One short. I know your face, dog."
+        ],
+        [
+          "tests an edge on a thumb",
+          "Sharp enough. Ow. Sharp enough."
+        ]
+      ],
+      "lore": [
+        "Honest weight, by the Virtues. Watch the scale yourself.",
+        "No thumb on this scale. I was raised better."
+      ],
+      "loreBoth": [
+        [
+          "wipes the scale pan clean",
+          "Justice is a fair balance. So is this one, mind."
+        ]
+      ]
+    },
+    {
+      "key": "fisher",
+      "roles": [
+        "fisher",
+        "fisher guildmaster",
+        "fisher guildmistress"
+      ],
+      "work": [
+        "mending nets",
+        "sorting the catch"
+      ],
+      "acts": [
+        "mends a net, knot by knot",
+        "guts a fish in two strokes",
+        "wets a finger and holds it to the wind",
+        "coils a line",
+        "tips a bucket of water over the catch",
+        "baits a hook without looking",
+        "squints at the water for a long moment",
+        "shakes scales off both hands",
+        "hauls a basket onto one shoulder"
+      ],
+      "calls": [
+        "Fish! Out of the water this morning!",
+        "Cod, herring, and one ugly thing that tastes fine!",
+        "Buy it now, it won't be this fresh at noon!",
+        "Eels! Still arguing!",
+        "The big one got away. These are its cousins!",
+        "Salt fish for the road!"
+      ],
+      "both": [
+        [
+          "holds two hands apart",
+          "This big. I'm not adding a finger."
+        ],
+        [
+          "sniffs the air",
+          "Weather's turning. Boats in early tonight."
+        ],
+        [
+          "looks at a torn net",
+          "Something big did that. I don't want to know what."
+        ],
+        [
+          "flicks a fish scale away",
+          "I'll smell of this till midsummer."
+        ],
+        [
+          "watches a gull",
+          "Take one more and I'll have you in a pie."
+        ]
+      ],
+      "lore": [
+        "It was this long. Honesty compels me. This long, then.",
+        "The sea teaches Humility. Every single morning."
+      ],
+      "loreBoth": [
+        [
+          "holds two hands apart, then brings them closer",
+          "Honesty. It is a hard Virtue for a fisher."
+        ]
+      ]
+    },
+    {
+      "key": "shipwright",
+      "roles": [
+        "shipwright",
+        "Harbor Master",
+        "Harbor Mistress"
+      ],
+      "work": [
+        "working on a hull",
+        "watching the harbour"
+      ],
+      "acts": [
+        "runs a hand along a plank",
+        "taps a seam and listens",
+        "squints at the tide line",
+        "coils a heavy rope",
+        "marks a board with a stub of charcoal",
+        "tests a knot with a hard pull",
+        "scrapes a barnacle off with a thumbnail",
+        "checks the sky, then the water, then the sky",
+        "melts pitch in a small pot"
+      ],
+      "calls": [
+        "Ship plans drawn up! Small, long and tall!",
+        "She'll float or your coin back! Well. Half.",
+        "Tide's turning! Lines secure!",
+        "No berth without a fee, no fee without a mark!",
+        "Mind the wet pitch!",
+        "Oak for the keel! I won't build on pine!"
+      ],
+      "both": [
+        [
+          "knocks on a hull",
+          "Sound. I'd sail her to Jhelom and back."
+        ],
+        [
+          "frowns at the water",
+          "Somebody's late in. I count every sail."
+        ],
+        [
+          "sniffs the wind",
+          "South-easter by dark. Tell the fishers."
+        ],
+        [
+          "picks at a plank",
+          "Worm. Out it comes, the whole board."
+        ],
+        [
+          "looks at a list",
+          "Three in, two out, and one I've never heard of."
+        ]
+      ],
+      "lore": [
+        "An honest hull, by the Virtues. She will tell you if I lied.",
+        "Courage is a Principle. Caulking is a precaution."
+      ],
+      "loreBoth": [
+        [
+          "knocks twice on a plank and listens",
+          "Sound. The sea respects no Virtue but good timber."
+        ]
+      ]
+    },
+    {
+      "key": "carpenter",
+      "roles": [
+        "carpenter"
+      ],
+      "work": [
+        "planing a board",
+        "building a chest"
+      ],
+      "acts": [
+        "planes a board in long curls",
+        "sights down a plank with one eye shut",
+        "blows sawdust off a joint",
+        "measures, then measures again",
+        "taps a peg home",
+        "rubs oil into a tabletop",
+        "tests a chair by sitting on it, gingerly",
+        "tucks a pencil stub behind one ear",
+        "sweeps shavings into a heap"
+      ],
+      "calls": [
+        "Tables, chairs, chests! Made to outlast you!",
+        "Custom work! Tell me the size, not the story!",
+        "Doors hung, shutters mended!",
+        "Mind the nails on the floor!",
+        "Good oak! None of that green wood!",
+        "A proper chest for a proper house!"
+      ],
+      "both": [
+        [
+          "holds two boards together",
+          "Cut it twice and it's still too short."
+        ],
+        [
+          "sucks a thumb",
+          "Splinter. It's always the thumb."
+        ],
+        [
+          "rocks a table",
+          "Level. The floor's what's crooked."
+        ],
+        [
+          "pats pockets",
+          "Where's my... it's behind my ear, isn't it."
+        ],
+        [
+          "knocks on a chest",
+          "Hear that? That's a joint that'll hold."
+        ]
+      ],
+      "lore": [
+        "A true joint, by the Principle. Truth, that is.",
+        "Measure twice. Honesty, then Justice. Then cut."
+      ],
+      "loreBoth": [
+        [
+          "sights along a plank with one eye shut",
+          "True. Truer than most men I know."
+        ]
+      ]
+    },
+    {
+      "key": "architect",
+      "roles": [
+        "architect",
+        "real estate broker"
+      ],
+      "work": [
+        "looking over building plans",
+        "drawing up a deed"
+      ],
+      "acts": [
+        "unrolls a plan and pins the corners",
+        "paces out a length, counting",
+        "squints up at a roofline",
+        "sketches a quick line and rubs it out",
+        "taps a wall and listens",
+        "holds up a thumb to measure a doorway",
+        "rolls a deed and ties it with ribbon",
+        "studies a crack in the plaster",
+        "counts windows across the street"
+      ],
+      "calls": [
+        "Plots outside the walls! Quiet, mostly!",
+        "Deeds drawn and witnessed!",
+        "A house of your own! Stone, if you've the coin!",
+        "Good ground is going fast!",
+        "Small house, big house, tower? I've plans for all!",
+        "Why rent a bed when you could own a roof?"
+      ],
+      "both": [
+        [
+          "looks up at a beam",
+          "Who signed off on that? Not me."
+        ],
+        [
+          "studies a plan",
+          "The stairs go nowhere. That's a problem."
+        ],
+        [
+          "paces a wall",
+          "Twelve paces. The deed says fourteen."
+        ],
+        [
+          "taps a deed",
+          "Sea view, it says. If you stand on the roof."
+        ],
+        [
+          "sighs at a street",
+          "I'd knock half of this down and start again."
+        ]
+      ],
+      "lore": [
+        "Eight Virtues, and a ninth: a level foundation.",
+        "They want a shrine with a view. Humility, I told them. No tower."
+      ],
+      "loreBoth": [
+        [
+          "unrolls a plan and weighs the corners down",
+          "Honest lines. The mason may yet argue."
+        ]
+      ]
+    },
+    {
+      "key": "jeweler",
+      "roles": [
+        "jeweler",
+        "well-known collector"
+      ],
+      "work": [
+        "setting a stone",
+        "polishing a ring"
+      ],
+      "acts": [
+        "holds a gem to the light with tweezers",
+        "polishes a ring on one sleeve",
+        "peers through a lens, very still",
+        "lays stones out in a row by size",
+        "breathes on a silver chain and buffs it",
+        "weighs a stone on a tiny scale",
+        "snaps a case shut",
+        "untangles a necklace with a pin",
+        "turns a ring to catch the light"
+      ],
+      "calls": [
+        "Rings, chains, fine stones! Look with your eyes!",
+        "Gems bought, fair weight given!",
+        "A gift? They'll forgive anything for a ruby!",
+        "Real gold. Bite it if you doubt me. Then buy it.",
+        "Sapphires from the far mines!",
+        "Hands where I can see them, with respect!"
+      ],
+      "both": [
+        [
+          "squints through a lens",
+          "Glass. Pretty glass. Still glass."
+        ],
+        [
+          "drops a small stone",
+          "Nobody breathe."
+        ],
+        [
+          "holds up a ring",
+          "Somebody pawned this in a hurry. Wonder why."
+        ],
+        [
+          "counts a tray",
+          "All here. I count every time you blink."
+        ],
+        [
+          "turns a gem over",
+          "Flawed. Aren't we all, but I charge less for it."
+        ]
+      ],
+      "lore": [
+        "An honest stone, by the Virtues. Hold it to the light.",
+        "No, it is not a shard of that gem. Everyone asks."
+      ],
+      "loreBoth": [
+        [
+          "turns a gem under the glass",
+          "Flawless. Unlike a certain wizard's, the tale goes."
+        ]
+      ]
+    },
+    {
+      "key": "leatherworker",
+      "roles": [
+        "cobbler",
+        "tanner",
+        "furtrader"
+      ],
+      "work": [
+        "working leather",
+        "mending a boot"
+      ],
+      "acts": [
+        "hammers a tack into a sole",
+        "waxes a length of thread",
+        "bends a boot to test the sole",
+        "scrapes a hide in long pulls",
+        "punches a row of holes with an awl",
+        "rubs oil into a strap",
+        "holds a boot up and peers inside",
+        "trims a sole with a curved knife",
+        "strokes a pelt the right way, then the wrong way"
+      ],
+      "calls": [
+        "Boots resoled! Walk in limping, walk out proud!",
+        "Good leather! It'll outlast your feet!",
+        "Furs for the cold road! Fox, wolf, bear!",
+        "Sandals, shoes, thigh boots!",
+        "Hides bought, any beast!",
+        "New laces, a copper the pair!"
+      ],
+      "both": [
+        [
+          "looks at a passing pair of boots",
+          "Those won't last the month. Not my work."
+        ],
+        [
+          "sniffs a hide",
+          "You get used to it. No, you don't."
+        ],
+        [
+          "holds up a worn sole",
+          "Walked to Vesper and back on this, by the look."
+        ],
+        [
+          "jabs a thumb with an awl",
+          "And that's why I have nine good fingers."
+        ],
+        [
+          "shakes out a pelt",
+          "Bear. A big one. Somebody was brave or lucky."
+        ]
+      ],
+      "lore": [
+        "Honest hide, well cured. It will outlast your Valor.",
+        "A pilgrim's boots, twice soled. The shrine is farther than they say."
+      ],
+      "loreBoth": [
+        [
+          "tugs a strap hard to test it",
+          "Holds. Honor is in the stitching."
+        ]
+      ]
+    },
+    {
+      "key": "scribe",
+      "roles": [
+        "scribe",
+        "mapmaker"
+      ],
+      "work": [
+        "copying a page",
+        "drawing a map"
+      ],
+      "acts": [
+        "sharpens a quill with a small knife",
+        "blots a line and blows on it",
+        "rules a margin, very slowly",
+        "flexes an ink-stained hand",
+        "unrolls a map and weighs down the corners",
+        "holds a page at arm's length",
+        "dips a quill and taps off the drop",
+        "sands a wet page",
+        "traces a coastline with one finger"
+      ],
+      "calls": [
+        "Letters written, letters read!",
+        "Maps! Local, coastal, and hopeful!",
+        "Blank books, good paper!",
+        "Wills, deeds, love letters! All kept quiet!",
+        "A map costs less than getting lost!",
+        "Ink and quills! Black, and a blacker black!"
+      ],
+      "both": [
+        [
+          "stares at a blot",
+          "Ruined. A whole page. Ruined."
+        ],
+        [
+          "squints at a map",
+          "That island wasn't there last year."
+        ],
+        [
+          "rubs a wrist",
+          "Forty copies. Forty. By hand."
+        ],
+        [
+          "reads a line back",
+          "Is it 'receive' or... I've written it too many times now."
+        ],
+        [
+          "holds up two maps",
+          "One of these is wrong. Pray it's the cheap one."
+        ]
+      ],
+      "lore": [
+        "I copy out the Virtues by the dozen. Humility sells worst.",
+        "Truth is a Principle. Spelling is a courtesy."
+      ],
+      "loreBoth": [
+        [
+          "blots a line and reads it back",
+          "Honesty has one n. I checked."
+        ]
+      ]
+    },
+    {
+      "key": "tinker",
+      "roles": [
+        "tinker",
+        "tinker guildmaster",
+        "tinker guildmistress",
+        "famed toymaker"
+      ],
+      "work": [
+        "mending a lock",
+        "fixing a clock"
+      ],
+      "acts": [
+        "winds a tiny spring",
+        "peers into the workings of a clock",
+        "shakes a lock next to one ear",
+        "files a key, checks it, files again",
+        "blows dust out of a gear",
+        "turns a small screw, tongue out",
+        "sorts cogs by size",
+        "taps a hinge with a tiny hammer",
+        "holds two parts together and frowns"
+      ],
+      "calls": [
+        "Locks, keys, clocks! Mended or made!",
+        "If it ticks, clicks or sticks, bring it here!",
+        "Tools! Tongs, hammers, shovels, picks!",
+        "Lost the key? I never ask why!",
+        "Lanterns that stay lit!",
+        "A good lock is cheaper than a good guard!"
+      ],
+      "both": [
+        [
+          "listens to a clock",
+          "It ticks. It doesn't tock. Why doesn't it tock?"
+        ],
+        [
+          "looks at a leftover part",
+          "That was inside it. It works without it. Hm."
+        ],
+        [
+          "drops a spring",
+          "Don't step. Don't anyone step."
+        ],
+        [
+          "turns a key",
+          "There. No. There. No. THERE."
+        ],
+        [
+          "holds up a tiny gear",
+          "All this trouble over you."
+        ]
+      ],
+      "lore": [
+        "An honest lock, by the Virtues. It keeps honest folk out.",
+        "It will work. Courage is a Principle."
+      ],
+      "loreBoth": [
+        [
+          "winds a small spring and lets it go",
+          "True as Truth. Give or take a tick."
+        ]
+      ]
+    },
+    {
+      "key": "bowyer",
+      "roles": [
+        "bowyer"
+      ],
+      "work": [
+        "fletching arrows",
+        "shaping a bow"
+      ],
+      "acts": [
+        "sights down an arrow shaft",
+        "waxes a bowstring",
+        "bends a stave over one knee and listens",
+        "trims a feather with small scissors",
+        "strings a bow in one smooth pull",
+        "rolls a shaft on the counter to check it's true",
+        "ties off a fletching",
+        "draws an empty bow and lets it down gently",
+        "sorts arrowheads into trays"
+      ],
+      "calls": [
+        "Bows! Yew, straight from the deep wood!",
+        "Arrows by the bundle! Straight ones!",
+        "Crossbows, for those who can't wait!",
+        "Strings waxed, staves checked!",
+        "Bolts and shafts, feathered fresh!",
+        "Never loose a dry bow! I'll hear it from here!"
+      ],
+      "both": [
+        [
+          "rolls a shaft",
+          "Warped. Kindling, then."
+        ],
+        [
+          "plucks a bowstring",
+          "Hear that? That's a happy bow."
+        ],
+        [
+          "squints one eye",
+          "Wind's from the west. I'd aim a hand left."
+        ],
+        [
+          "holds up a split feather",
+          "Goose. Never trust a goose."
+        ],
+        [
+          "flexes a stave",
+          "Another year of seasoning and you'll be something."
+        ]
+      ],
+      "lore": [
+        "A true shaft, by the Principle. The aim is your affair.",
+        "Valor is a Virtue. Practice is a better one."
+      ],
+      "loreBoth": [
+        [
+          "sights down an arrow shaft",
+          "Straight as Justice. Straighter, some years."
+        ]
+      ]
+    },
+    {
+      "key": "hairstylist",
+      "roles": [
+        "hairstylist"
+      ],
+      "work": [
+        "cutting hair",
+        "mixing a dye"
+      ],
+      "acts": [
+        "snips at the air with a pair of scissors",
+        "shakes out a cloth",
+        "sweeps hair into a neat pile",
+        "strops a razor",
+        "tilts a head to study a passer-by",
+        "combs through a wig on a stand",
+        "mixes something in a small bowl",
+        "holds up a mirror and angles it",
+        "lines up combs by size"
+      ],
+      "calls": [
+        "A trim! A shave! A new you!",
+        "Beards shaped! Not just cut, shaped!",
+        "Dyes in every colour, and two I invented!",
+        "You, yes you. That fringe. Come in.",
+        "No waiting! Well. A little waiting!",
+        "Walk out looking like a noble! From behind, at least!"
+      ],
+      "both": [
+        [
+          "studies a passer-by",
+          "Who did that to you? Not me. I'd remember."
+        ],
+        [
+          "snips twice",
+          "It'll grow back. It always grows back."
+        ],
+        [
+          "holds up a razor",
+          "Hold still, I say. Do they? Never."
+        ],
+        [
+          "sniffs a bottle of dye",
+          "Was this the red or the regret?"
+        ],
+        [
+          "sighs at the street",
+          "So many hats. Hiding so many crimes."
+        ]
+      ],
+      "lore": [
+        "Honesty is a Virtue, so I will say it. The fringe was a mistake.",
+        "Humility is a short trim. Nobody asks for Humility."
+      ],
+      "loreBoth": [
+        [
+          "turns a hand mirror face down",
+          "Compassion forbids me to comment."
+        ]
+      ]
+    },
+    {
+      "key": "artist",
+      "roles": [
+        "artist",
+        "respected painter"
+      ],
+      "work": [
+        "painting at the easel",
+        "mixing paints"
+      ],
+      "acts": [
+        "steps back from the easel and tilts a head",
+        "mixes two colours on a board",
+        "holds a brush at arm's length, measuring",
+        "wipes a brush on a rag",
+        "dabs once and stops",
+        "frames a view between two hands",
+        "chews the end of a brush",
+        "scrapes paint off with a knife",
+        "squints at the light through a window"
+      ],
+      "calls": [
+        "Portraits! Flattering ones cost more!",
+        "Hold still a moment, the light's perfect!",
+        "Paintings for your hall! Landscapes, battles, dogs!",
+        "Don't lean on that, it's wet!",
+        "A likeness in an afternoon!",
+        "Art outlasts gold! It just doesn't buy bread!"
+      ],
+      "both": [
+        [
+          "stares at the canvas",
+          "It was better before I fixed it."
+        ],
+        [
+          "looks at paint-stained hands",
+          "Blue again. It's always the blue."
+        ],
+        [
+          "squints at the window",
+          "The light's gone. It was here and it's gone."
+        ],
+        [
+          "holds up a brush",
+          "Three hairs left. Still my best one."
+        ],
+        [
+          "frowns at a portrait",
+          "The nose is honest. They won't thank me."
+        ]
+      ],
+      "lore": [
+        "I paint the Virtues as eight ladies. Humility refused to sit.",
+        "An honest likeness, by the Virtues. That is the trouble with it."
+      ],
+      "loreBoth": [
+        [
+          "steps back and squints at the canvas",
+          "Truth is a Principle. The nose stays as it is."
+        ]
+      ]
+    },
+    {
+      "key": "miner",
+      "roles": [
+        "miner guildmaster",
+        "miner guildmistress"
+      ],
+      "work": [
+        "weighing ore",
+        "keeping the guild tally"
+      ],
+      "acts": [
+        "weighs a lump of ore in one hand",
+        "knocks dust off a pick",
+        "scratches a rock with a thumbnail",
+        "squints at a vein of colour in a stone",
+        "sorts ore into two heaps",
+        "trims a lantern",
+        "coughs and waves away dust",
+        "tests the edge of a shovel",
+        "chalks a tally on the wall"
+      ],
+      "calls": [
+        "Iron ore bought by the cartload!",
+        "Picks and shovels! Bring your own back!",
+        "The hills north of Minoc are paying out!",
+        "No lamp, no rope, no going down! Guild rule!",
+        "Good ore, fair scales!",
+        "Dig deep, but dig with a friend!"
+      ],
+      "both": [
+        [
+          "holds a rock to the light",
+          "Fool's gold. Fooled me, twenty years back."
+        ],
+        [
+          "hefts a pick",
+          "Balance is off. Whoever made this never swung one."
+        ],
+        [
+          "sniffs a lantern",
+          "Cheap oil. It'll smoke the whole shaft."
+        ],
+        [
+          "cracks a stone open",
+          "Nothing. Nine in ten, nothing."
+        ],
+        [
+          "looks north",
+          "Something's been in the old tunnels. The props are scratched."
+        ]
+      ],
+      "lore": [
+        "Sacrifice is a Virtue. So is a dry tunnel, and I know which I want.",
+        "Honest ore, by the Virtues. Heavy, and honest."
+      ],
+      "loreBoth": [
+        [
+          "knocks the dust from a pick",
+          "Courage is going down. Valor is going down twice."
+        ]
+      ]
+    },
+    {
+      "key": "warrior",
+      "roles": [
+        "warrior guildmaster",
+        "warrior guildmistress",
+        "Keeper of Chivalry",
+        "Mansion Guard"
+      ],
+      "work": [
+        "standing watch",
+        "checking weapons"
+      ],
+      "acts": [
+        "rolls a stiff shoulder",
+        "checks the hang of a sword belt",
+        "watches the street, hand resting on a hilt",
+        "tests a blade's edge against a thumbnail",
+        "adjusts a strap on a vambrace",
+        "stands a little straighter",
+        "shifts weight from one foot to the other",
+        "knocks dried mud off a greave",
+        "nods slowly at nothing"
+      ],
+      "calls": [
+        "Train with the guild! Live longer!",
+        "Shield up! Always the shield first!",
+        "Keep your blade oiled and your back to a wall!",
+        "Move along, nothing to see!",
+        "Going below ground? Not alone, you're not!",
+        "A dull sword is a heavy stick!"
+      ],
+      "both": [
+        [
+          "eyes a passer-by's grip",
+          "Thumb's wrong. That's how you lose it."
+        ],
+        [
+          "looks toward the gate",
+          "Quiet. I don't like quiet."
+        ],
+        [
+          "cracks a knuckle",
+          "Three recruits this month. Two will last."
+        ],
+        [
+          "taps a scar",
+          "Ettin. I was slow. Once."
+        ],
+        [
+          "scans the rooftops",
+          "Habit. You keep it or it keeps you."
+        ]
+      ],
+      "lore": [
+        "Valor is not shouting. Valor is turning up.",
+        "Honor first. Then the shield. Then the rest."
+      ],
+      "loreBoth": [
+        [
+          "salutes with a closed fist",
+          "For Honor. And for the pay. In that order, mostly."
+        ]
+      ]
+    },
+    {
+      "key": "naturalist",
+      "roles": [
+        "Naturalist",
+        "ranger guildmaster",
+        "ranger guildmistress"
+      ],
+      "work": [
+        "studying a plant",
+        "reading tracks"
+      ],
+      "acts": [
+        "crouches to look at a track in the dirt",
+        "turns a leaf over and studies the back",
+        "listens, head tilted, to a bird",
+        "presses a flower between two pages",
+        "sniffs a handful of earth",
+        "sketches something small and quick",
+        "holds very still and watches a beetle",
+        "picks a burr off one sleeve",
+        "counts rings on a cut log"
+      ],
+      "calls": [
+        "Leave the nests alone, the lot of you!",
+        "Don't eat the red ones! Or the white ones with spots!",
+        "The deer have moved north! Mark it!",
+        "A fire put out is a forest kept!",
+        "Tracks read, beasts named!",
+        "Take only what you'll eat!"
+      ],
+      "both": [
+        [
+          "studies a track",
+          "Too big for a wolf. I'd rather it were a wolf."
+        ],
+        [
+          "listens to a bird",
+          "That's a warning call. Something's about."
+        ],
+        [
+          "holds up a feather",
+          "Hawk. No. Harpy? No. Hawk."
+        ],
+        [
+          "sniffs the wind",
+          "Bear's awake early this year."
+        ],
+        [
+          "peers at a mushroom",
+          "One of these cures a fever. Its twin does not."
+        ]
+      ],
+      "lore": [
+        "The bees keep all eight Virtues. Ask them about Sacrifice.",
+        "Humility is counting beetles. I count a great many beetles."
+      ],
+      "loreBoth": [
+        [
+          "writes a small note and underlines it",
+          "Truth is in the small things. Mostly beetles."
+        ]
+      ]
+    },
+    {
+      "key": "thief",
+      "roles": [
+        "thief guildmaster",
+        "thief guildmistress"
+      ],
+      "work": [
+        "watching the street",
+        "counting a small take"
+      ],
+      "acts": [
+        "flips a coin and catches it without looking",
+        "leans in a doorway, watching purses go by",
+        "counts on fingers, lips moving",
+        "tests a lock with one idle hand",
+        "smiles at nobody in particular",
+        "cleans fingernails with a very small knife",
+        "glances at every exit, in order",
+        "rolls a coin across the knuckles",
+        "tugs a hood a little lower"
+      ],
+      "calls": [
+        "Lovely purse. Is it heavy? Just asking.",
+        "I never saw you, you never saw me. Good day!",
+        "Honest work for honest pay! No, I can't say it with a straight face.",
+        "Mind your pockets in the market. Friendly advice.",
+        "Lost something? Things do turn up. For a fee.",
+        "Nothing to see here. There never is."
+      ],
+      "both": [
+        [
+          "holds up a ring",
+          "Found it. In a pocket. Not mine."
+        ],
+        [
+          "watches a guard pass",
+          "Good man, that. Slow, but good."
+        ],
+        [
+          "counts a small stack of coins",
+          "A thin week. People have got careful."
+        ],
+        [
+          "tries a door handle",
+          "Locked. People are so untrusting."
+        ],
+        [
+          "grins",
+          "I'm retired. Ask anyone I've paid."
+        ]
+      ],
+      "lore": [
+        "Honesty is a fine Virtue. I admire it in others.",
+        "Eight Virtues. I am working up to them slowly."
+      ],
+      "loreBoth": [
+        [
+          "walks a coin across the knuckles",
+          "Sacrifice is a Virtue. Yours, usually."
+        ]
+      ]
+    },
+    {
+      "key": "pirate",
+      "roles": [
+        "Drunken Pirate"
+      ],
+      "work": [
+        "swaying on the spot",
+        "looking for a drink"
+      ],
+      "acts": [
+        "sways gently against the wind",
+        "squints at a bottle and shakes it",
+        "salutes a passing gull",
+        "counts fingers and seems surprised",
+        "hitches up a belt",
+        "hums off-key",
+        "stares hard at the horizon, then at the floor",
+        "pats every pocket in turn",
+        "leans on something that isn't there"
+      ],
+      "calls": [
+        "I've sailed every sea there is! Twice! Backwards!",
+        "Who moved the ground? Put it back!",
+        "A drink for an old sailor? A small one? A big one?",
+        "I had a ship once. Lovely ship. Where'd I put it.",
+        "The kraken owes me money!",
+        "Steady as she goes! That's me. I'm she."
+      ],
+      "both": [
+        [
+          "points at a gull",
+          "You. I know you. You were at Buccaneer's Den."
+        ],
+        [
+          "shakes an empty bottle",
+          "Gone. Like my youth. And my boots."
+        ],
+        [
+          "squints at a passer-by",
+          "There's two of you. Tell your brother I said hello."
+        ],
+        [
+          "sniffs the air",
+          "Rum. No. Rain. No. Rum."
+        ],
+        [
+          "sings",
+          "Oh, the sea is wide and the sea is wet, and I've not found the bottom yet..."
+        ]
+      ],
+      "lore": [
+        "Valor, aye. The other seven get seasick.",
+        "An honest pirate, by the Virtues. Ask anyone who is left."
+      ],
+      "loreBoth": [
+        [
+          "squints at the horizon",
+          "The sea has one Virtue. Humility, and she hands it out free."
+        ]
+      ]
+    },
+    {
+      "key": "noble",
+      "roles": [
+        "noble"
+      ],
+      "work": [
+        "waiting for an escort",
+        "taking the air in town"
+      ],
+      "acts": [
+        "inspects a glove for dust",
+        "sighs at the state of the road",
+        "turns a ring so the stone shows",
+        "steps carefully around a puddle"
+      ],
+      "calls": [
+        "Do you know how long I have been waiting for an escort? Neither do I. Ages.",
+        "One simply cannot find reliable escorts any more.",
+        "I was told this town was charming. I was told many things.",
+        "Humility is a Virtue, I hear. I have people for that."
+      ],
+      "both": [
+        [
+          "counts the coins in a fine purse",
+          "I can pay. I merely object to it."
+        ],
+        [
+          "looks down the road and back again",
+          "Is nobody going my way? It is a perfectly good way."
+        ]
+      ]
+    },
+    {
+      "key": "peasant",
+      "roles": [
+        "peasant"
+      ],
+      "work": [
+        "waiting for a guide",
+        "resting from the road"
+      ],
+      "acts": [
+        "scratches under a worn cap",
+        "shakes a pebble out of a shoe",
+        "chews a stalk of straw",
+        "counts a few coppers twice"
+      ],
+      "calls": [
+        "Lord British has a castle. I have a turnip. We both get by.",
+        "Is anyone walking out my way? I know a short road. Shortish.",
+        "Humility is a Virtue. I am rich in it.",
+        "Never been this far from home. It looks the same, only dearer."
+      ],
+      "both": [
+        [
+          "peers at a signpost for a long while",
+          "Can't read it. Looks important, though."
+        ],
+        [
+          "pats a small bundle to be sure of it",
+          "All I own. Travels light, I do."
+        ]
+      ]
+    },
+    {
+      "key": "messenger",
+      "roles": [
+        "messenger"
+      ],
+      "work": [
+        "carrying a message",
+        "waiting for the road to clear"
+      ],
+      "acts": [
+        "checks the seal on a letter",
+        "taps a foot and eyes the road",
+        "tucks a satchel tighter under one arm",
+        "counts the letters in the satchel again"
+      ],
+      "calls": [
+        "Urgent, they said. Four days ago, they said it.",
+        "I only carry them. I never read them. Hardly ever.",
+        "Message for somebody. The name has smudged.",
+        "Honesty is a Virtue, so no, I did not peek."
+      ],
+      "both": [
+        [
+          "squints at the address on a letter",
+          "Third house past the well. Which well, it does not say."
+        ],
+        [
+          "wipes the damp off a satchel",
+          "Bad news travels fast. Good news travels with me."
+        ]
+      ]
+    },
+    {
+      "key": "travelling merchant",
+      "roles": [
+        "merchant"
+      ],
+      "work": [
+        "looking for an escort",
+        "minding a pack of wares"
+      ],
+      "acts": [
+        "pats a heavy pack to be sure of it",
+        "tallies figures on the fingers of one hand",
+        "eyes the passers-by for a likely guard",
+        "shifts a money belt out of sight"
+      ],
+      "calls": [
+        "Everything has a price. Mine is on the tag, and open to offers.",
+        "A strong arm for the road? I pay on arrival. Promptly, even.",
+        "Honest trade, by the Virtues. And a small margin.",
+        "The roads are dangerous. The tolls are worse."
+      ],
+      "both": [
+        [
+          "weighs a purse in one hand",
+          "Lighter than yesterday. That is travel for you."
+        ],
+        [
+          "looks a passer-by up and down",
+          "You look capable. Or at least tall."
+        ]
+      ]
+    },
+    {
+      "key": "seeker",
+      "roles": [
+        "seeker of adventure"
+      ],
+      "work": [
+        "looking for an adventure",
+        "waiting for a guide to a dungeon"
+      ],
+      "acts": [
+        "practises a sword stroke at the air",
+        "studies a much-folded map",
+        "tightens a pack strap with purpose",
+        "strikes a bold pose and holds it"
+      ],
+      "calls": [
+        "I am told there is a dungeon nearby. I am told many things.",
+        "Valor is my Virtue! I am still looking for the other seven.",
+        "Is anyone bound for a dungeon? Any dungeon. I am not particular.",
+        "Adventure awaits! It has been waiting some time, in truth."
+      ],
+      "both": [
+        [
+          "turns a map the other way up",
+          "Ah. That explains the swamp."
+        ],
+        [
+          "draws a blade halfway and slides it back",
+          "Sharp. I checked. Twice today."
+        ]
+      ]
+    },
+    {
+      "key": "wedding",
+      "roles": [
+        "bride",
+        "groom"
+      ],
+      "work": [
+        "waiting for an escort to the wedding",
+        "fretting about the hour"
+      ],
+      "acts": [
+        "smooths the front of a fine garment",
+        "looks up the road and wrings both hands",
+        "counts on the fingers and loses the place",
+        "straightens a flower that needs no straightening"
+      ],
+      "calls": [
+        "I am to be wed today, if anyone will walk me there!",
+        "Has anyone seen the hour? No, do not tell me.",
+        "Love is a Principle. Being on time, sadly, is not.",
+        "My mother said it would rain. It will not dare."
+      ],
+      "both": [
+        [
+          "practises a vow under the breath",
+          "Honor, cherish, and something else. It will come to me."
+        ],
+        [
+          "checks a small ring is still there",
+          "Still there. I checked a moment ago, too."
+        ]
+      ]
+    },
+    {
+      "key": "actor",
+      "roles": [
+        "actor",
+        "actress"
+      ],
+      "work": [
+        "rehearsing a part",
+        "waiting for an audience"
+      ],
+      "acts": [
+        "strikes a tragic pose and holds it",
+        "mouths a speech at the empty air",
+        "bows deeply to nobody in particular",
+        "dies slowly against a wall, then gets up"
+      ],
+      "calls": [
+        "A play tonight! Bring a friend. Bring an audience, in fact.",
+        "I played Mondain once. They said I would not die. They were right.",
+        "Humility is a Virtue. I play it beautifully.",
+        "Do stop and watch. It is the whole point of me."
+      ],
+      "both": [
+        [
+          "clears the throat and raises one arm",
+          "Hear me, Sosaria! No. Too much. Again."
+        ],
+        [
+          "takes a bow and waits",
+          "You may applaud. It is the custom."
+        ]
+      ]
+    },
+    {
+      "key": "gypsy",
+      "roles": [
+        "gypsy"
+      ],
+      "work": [
+        "reading the road ahead",
+        "watching the passers-by"
+      ],
+      "acts": [
+        "shuffles a worn deck of cards",
+        "studies a passer-by and nods slowly",
+        "jingles a wrist of thin bangles",
+        "turns one card over and looks at it"
+      ],
+      "calls": [
+        "The cards say a journey. They usually do.",
+        "I see a stranger in your future. There, that was quick.",
+        "Fortunes told! The good ones cost a little more.",
+        "Eight cards, eight Virtues. Pick two and I will tell you who you are."
+      ],
+      "both": [
+        [
+          "turns a card and raises an eyebrow",
+          "Humility. Well, the cards are honest, at least."
+        ],
+        [
+          "looks long at the lines of one palm",
+          "Still a long life. Good."
+        ]
+      ]
+    },
+    {
+      "key": "sculptor",
+      "roles": [
+        "sculptor"
+      ],
+      "work": [
+        "carving a block of stone",
+        "studying a half-made figure"
+      ],
+      "acts": [
+        "chips a flake from a block of stone",
+        "blows the dust from a carved face",
+        "walks all the way round a block of marble",
+        "runs a thumb along a chiselled edge"
+      ],
+      "calls": [
+        "It is in the stone already. I only remove the rest.",
+        "They want Lord British in marble. Taller, they said.",
+        "Eight statues, one for each Virtue. Humility wants a smaller plinth.",
+        "Mind the dust. It gets in everything, mostly me."
+      ],
+      "both": [
+        [
+          "taps a chisel once and steps back",
+          "Too much nose. Stone forgives nothing."
+        ],
+        [
+          "measures a block with outstretched arms",
+          "A shrine piece. It must outlast us all, they said."
+        ]
+      ]
+    }
+  ],
+  "loreOpeners": [
+    "Been to the shrine lately, {name}?",
+    "Virtue keep you, {name}. And your prices down.",
+    "Which Virtue is it today, {name}? I lose track.",
+    "Do you believe the old tale of Mondain, {name}?",
+    "Truth, Love and Courage, {name}. And a dry roof.",
+    "You look virtuous today, {name}. What did you do?",
+    "{name}! Settle a wager. How many Virtues are there?",
+    "I hear the pilgrims are back on the road, {name}.",
+    "By the Virtues, {name}, is that the hour already?",
+    "What would Lord British make of this street, {name}?",
+    "A word, {name}. Is Humility the seventh or the eighth?",
+    "My gran's tale of the wizard's gem, {name}. Did yours tell it?",
+    "Light a candle at the shrine for me, {name}, if you pass.",
+    "Good day, {name}. Any Valor left in you after that morning?"
+  ],
+  "loreReplies": [
+    "By the Virtues, don't ask.",
+    "As the Virtues allow, and no better.",
+    "I would tell you, but Humility forbids.",
+    "Same as ever, the Virtues be thanked."
+  ],
+  "towns": [
+    {
+      "town": "Britain",
+      "virtue": "Compassion",
+      "calls": [
+        "Compassion is Britain's Virtue. So is waiting in line.",
+        "A kind word costs nothing. In Britain everything else does.",
+        "The castle watches over us. Mostly it watches the taxes.",
+        "Lord British keeps his court here. We keep the noise down.",
+        "They say Compassion began in Britain. So did the bread tax.",
+        "Spare a coin for the poor box. The shrine remembers."
+      ]
+    },
+    {
+      "town": "Trinsic",
+      "virtue": "Honor",
+      "calls": [
+        "In Trinsic a man's word is his bond. So mind what you promise the baker.",
+        "Honor is Trinsic's Virtue. We even argue politely.",
+        "A paladin paid me in full, and on time. Only in Trinsic.",
+        "By my honor. And in Trinsic, that is a contract.",
+        "The walls keep trouble out. Honor keeps it civil within.",
+        "Give your word here and half the city writes it down."
+      ]
+    },
+    {
+      "town": "Yew",
+      "virtue": "Justice",
+      "calls": [
+        "Justice is slow in Yew. Slow, and it remembers.",
+        "The court sits today. Half of Yew will be late to work.",
+        "In Yew even the trees seem to weigh you up.",
+        "Fair is fair. In Yew we have it in writing.",
+        "Mind your step. The judges walk these roads too.",
+        "A just price, as Yew expects. I checked it twice."
+      ]
+    },
+    {
+      "town": "Minoc",
+      "virtue": "Sacrifice",
+      "calls": [
+        "They call it Sacrifice. We call it the early shift.",
+        "Minoc gives its back to the mountain. The mountain gives ore, grudgingly.",
+        "Sacrifice is Minoc's Virtue. Ask anyone with a pick.",
+        "Someone always takes the deep shift. That is Minoc for you.",
+        "We share the lamp oil here. It is the Minoc way.",
+        "The mountain takes its due. We try to keep it small."
+      ]
+    },
+    {
+      "town": "Jhelom",
+      "virtue": "Valor",
+      "calls": [
+        "Valor is Jhelom's Virtue. Mind the duelling pits.",
+        "Another duel in the square. It must be morning.",
+        "In Jhelom we settle things face to face. Then we share an ale.",
+        "Brave is easy. Brave before breakfast, that is Jhelom.",
+        "Half this island has a scar and a story. The stories are longer.",
+        "Valor, they teach here. Ducking, you learn yourself."
+      ]
+    },
+    {
+      "town": "Skara Brae",
+      "virtue": "Spirituality",
+      "calls": [
+        "Went to the shrine at dawn. Came back quieter. It won't last.",
+        "Skara Brae keeps Spirituality. The ferry keeps its own hours.",
+        "Quiet today. In Skara Brae we call that a festival.",
+        "The rangers say the woods listen. I mind my words, to be safe.",
+        "A calm spirit, the shrine says. The ferryman has not heard.",
+        "Peace be on you. It is the one thing we have in plenty."
+      ]
+    },
+    {
+      "town": "Moonglow",
+      "virtue": "Honesty",
+      "calls": [
+        "Honesty is Moonglow's Virtue. So yes, I did see you trip.",
+        "In Moonglow we tell the truth. Then the mages correct it.",
+        "A scholar told me the plain truth today. It took an hour.",
+        "The Lycaeum has a book on everything. Honestly, everything.",
+        "No lies on Verity Isle. Exaggeration is still under debate.",
+        "Ask a Moonglow mage the hour and you get the truth about time."
+      ]
+    },
+    {
+      "town": "Magincia",
+      "virtue": "Humility",
+      "calls": [
+        "Humility? Aye, we have the finest humility money can buy.",
+        "Magincia is famously humble. Ask anyone, we will tell you at length.",
+        "The shrine of Humility is a long sail off. Nobody has the time.",
+        "Pride, they say of us. We prefer to call it standards.",
+        "A humble little island, with marble on every step.",
+        "We could be humble. We would simply do it better than others."
+      ]
+    }
+  ],
+  "tales": [
+    "My gran swore the wizard Mondain could not die. Then he did.",
+    "They say his gem broke into a thousand pieces, and a world in every one.",
+    "Minax? Hush. You don't say that name near the children.",
+    "Exodus was neither man nor beast, the tale goes. I stop listening about there.",
+    "Sosaria, the old folk called this land. Before the maps were redrawn.",
+    "A stranger from far off ended Mondain, they say. Nobody got his name.",
+    "Three parts of the old world were lost, the story goes. We got the fourth.",
+    "If every shard holds a world, is there another me? I hope he is richer.",
+    "They say the wizard had his power from a ruby that drank the sun.",
+    "Truth, Love and Courage. My mother made me recite them before supper.",
+    "Eight Virtues, and I can name seven. It is always a different seven.",
+    "Named a dungeon Deceit, they did. At least that one was honest.",
+    "Shame is a dungeon and a feeling. I have visited one of them.",
+    "They say the moongates open by the moons. I say walk; it is cheaper.",
+    "Trammel and Felucca, up there. One moon for luck, one for the other thing.",
+    "An ankh on the door keeps ill luck out. So far, so good.",
+    "The enchantress was the wizard's pupil, in the tale. Pupils. Always trouble.",
+    "Grandfather said the land was larger once. Grandfather said many things.",
+    "Before the Virtues, folk behaved badly without knowing which way.",
+    "They say Lord British came from another world. He seems to like this one.",
+    "Covetous, Despise, Wrong. Whoever names the dungeons was not a cheerful man."
+  ]
+}

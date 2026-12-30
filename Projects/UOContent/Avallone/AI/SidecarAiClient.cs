@@ -58,7 +58,9 @@ public sealed class SidecarAiClient : IAiNpcClient
             request.NameCheck, // Stage 2 repair, decision 9: left out unless set
             request.Errand,    // errands build 1: left out unless set
             request.Profession, // profession build 1: left out unless set
-            request.Post       // dungeon healers piece 1: left out unless set
+            request.Post,      // dungeon healers piece 1: left out unless set
+            request.Resident,  // Phase 6 step 1: left out unless set
+            request.Chatter    // town chatter, step 2: left out unless set
         );
 
     public async Task<AiReply> SendAsync(AiRequest request, TimeSpan budget, CancellationToken token)
@@ -230,7 +232,11 @@ public sealed class SidecarAiClient : IAiNpcClient
         [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         ProfessionAsk Profession = null,
         [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-        PostAsk Post = null
+        PostAsk Post = null,
+        [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        ResidentAsk Resident = null,
+        [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        ChatterAsk Chatter = null
     );
 
     private sealed record SidecarResponse(

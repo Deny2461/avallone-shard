@@ -20,23 +20,28 @@ public partial class Moonstone : Item
     private MoonstoneType _type;
 
     [Constructible]
-    public Moonstone(MoonstoneType type) : base(0xF8B) => _type = type;
+    public Moonstone(MoonstoneType type) : base(0xF8B)
+    {
+        _type = type;
+        Hue = KindHue(type);
+    }
+
+    // Avallone (the owner, chat, 2026-12-26): one fixed colour per kind,
+    // in place of the stock random shift on a single click (a tooltip client never sends that click anyway).
+    public const int FeluccaHue = 1625; // a red
+    public const int TrammelHue = 1325; // a blue
+
+    public static int KindHue(MoonstoneType type) => type == MoonstoneType.Felucca ? FeluccaHue : TrammelHue;
+
+    [AfterDeserialization]
+    private void AfterDeserialization()
+    {
+        Hue = KindHue(_type); // stones made before the colours (and any shifted by the stock click) take their kind's colour
+    }
 
     public override double DefaultWeight => 1.0;
 
     public override int LabelNumber => 1041490 + (int)_type;
-
-    public override void OnSingleClick(Mobile from)
-    {
-        if (IsChildOf(from.Backpack))
-        {
-            Hue = Utility.RandomBirdHue();
-            ProcessDelta();
-            from.SendLocalizedMessage(1005398); // The stone's substance shifts as you examine it.
-        }
-
-        base.OnSingleClick(from);
-    }
 
     public override void OnDoubleClick(Mobile from)
     {
@@ -44,7 +49,7 @@ public partial class Moonstone : Item
         {
             from.SendLocalizedMessage(1042001); // That must be in your pack for you to use it.
         }
-        else if (from.Mounted)
+        else if (from.Mounted && !Server.Avallone.AvalloneRules.MoonstoneWhileMounted) // Avallone: the owner, chat, 2026-12-26
         {
             from.SendLocalizedMessage(1005399); // You can not bury a stone while you sit on a mount.
         }

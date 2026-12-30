@@ -1118,7 +1118,7 @@ namespace Server.Mobiles
         /// closing on its master is capped at <see cref="FollowMoveSpeed"/>.
         /// </summary>
         [CommandProperty(AccessLevel.GameMaster)]
-        public double CurrentMoveSpeed
+        public virtual double CurrentMoveSpeed
         {
             get
             {
@@ -1136,6 +1136,14 @@ namespace Server.Mobiles
                 else if (_currentSpeed == _passiveSpeed)
                 {
                     speed = _passiveMoveSpeed > 0 ? _passiveMoveSpeed : _passiveSpeed;
+
+                    // Avallone routines (2026-12-27): a pace cap the AI owns while it travels. Passive mode only, so a
+                    // fight, herding and a pet's follow keep the engine's own rules; never written to a saved field.
+                    var travel = AIObject?.TravelMoveSpeed ?? 0;
+                    if (travel > 0)
+                    {
+                        speed = Math.Min(speed, travel);
+                    }
                 }
                 else
                 {
@@ -2605,6 +2613,24 @@ namespace Server.Mobiles
             }
 
             return base.OnDragDrop(from, dropped);
+        }
+
+        // Avallone routines (2026-12-27): run this creature on the given AI until ChangeAIType(AI) puts its own back.
+        // Nothing is saved: after a restart the creature loads with its saved AIType, as always.
+        public void UseAI(BaseAI ai)
+        {
+            if (ai == null || ai.Mobile != this || ReferenceEquals(ai, AIObject))
+            {
+                return;
+            }
+
+            AIObject?.AITimer.Stop();
+            AIObject = ai;
+
+            if (Map != null && Map != Map.Internal && Map.GetSector(Location).Active)
+            {
+                ai.AITimer.Activate();
+            }
         }
 
         public void ChangeAIType(AIType newAI)

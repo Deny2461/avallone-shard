@@ -57,10 +57,11 @@ public class WandererAI : MeleeAI
             return true;
         }
 
-        if (!CanMoveNow(out _))
-        {
-            return true;
-        }
+        // Walking fix (2026-12-27): MoveToPoint on every decision, even before the next step is allowed. That renews the
+        // engine's movement intent, so its movement-only wakes take each step on time. Returning early here (as before)
+        // let the intent lapse just as the next step fell due, so every step waited for the next decision. MoveToPoint
+        // refuses a step that is not yet due and does not count that wait as blocked (checked in the Routines 3 review).
+        // The trip pace itself is BaseWanderer.CurrentMoveSpeed.
 
         if (_for != target)
         {

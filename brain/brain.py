@@ -61,8 +61,11 @@ import backgrounds  # noqa: E402  (Step 2e: home, former life, one past event pe
 import trades  # noqa: E402  (profession build 1 2026-12-10: the character's trade and rank, from the skills the shard sends)
 import posts  # noqa: E402  (dungeon healers piece 1, 2026-12: a townsperson at a post - a level of a dungeon, not a town)
 import post_life  # noqa: E402  (dungeon healers piece 2: a stored life and one town cousin for a person at a post)
+import residents  # noqa: E402  (Phase 6 step 1: a resident's own note)
+import resident_life  # noqa: E402  (Phase 6 step 1, stage 2: a stored life for each resident)
 import party  # noqa: E402  (Stage A1 2026-11-09: who travels with the player)
 import exchange  # noqa: E402  (Stage A2 2026-11-09: a spoken exchange between two AI characters, public only)
+import chatter  # noqa: E402  (town chatter step 2, 2026-12-30: a townsperson a player has just watched at its work)
 
 CONFIG_PATH = os.environ.get("AVALLONE_BRAIN_CONFIG", "/etc/avallone-brain/config.json")
 
@@ -137,6 +140,15 @@ DEFAULTS = {
     # the owner has fixed one, its own past - from the field the shard sends (posts.py). False = exactly as before:
     # the field is ignored.
     "posts": False,
+    # Town chatter, step 2 (2026-12-30): a townsperson says one line to a player who has stopped to watch it (an "aside"
+    # on /v1/npc/exchange), and a conversation that player then begins is told what it was just doing (the "chatter"
+    # field, chatter.py). False = exactly as before: an aside is refused and the field is ignored.
+    "town_chatter": False,
+    # Town chatter, batch 2 (the owner, chat, 2026-12-30): the lore of the land in the townsfolk's talk - lore subjects, each
+    # town's own Virtue, what is known of the old tales, and the check that nothing from after the shard branched off is
+    # said. Off = every exchange prompt and check exactly as before.
+    "town_lore": False,
+    "town_lore_percent": 12,   # with town_lore on: how many talks between two townsfolk in 100 are given a lore subject
     # Rumour step C2 (2026-11-11; the owner): made-up
     # town gossip becomes stories with an identity that travel and are tracked as heard, and "what news" is one weighted
     # draw over real stories, made-up stories and a one-off line (madeup.py; numbers in smalltalk.json "flow").
@@ -743,6 +755,13 @@ def people_build_soon():
                 except Exception as e:
                     failed = True
                     log(event="post_life", op="build_all", outcome="error", epoch=ep, roster=h.hash[:12],
+                        error=f"{type(e).__name__}: {e}")
+            if CFG.get("resident_lives"):   # Phase 6 stage 2: lives for the residents - a pass of their own, last
+                try:
+                    failed = any(k in resident_life.RETRY for k in resident_life.build_all(LEDGER, h, ep, log=log)) or failed
+                except Exception as e:
+                    failed = True
+                    log(event="resident_life", op="build_all", outcome="error", epoch=ep, roster=h.hash[:12],
                         error=f"{type(e).__name__}: {e}")
             nxt = None
             with PEOPLE_BUILD_LOCK:
@@ -1616,6 +1635,29 @@ class Handler(BaseHTTPRequestHandler):
                     if "habit" in drops:
                         nat_habit = False
                     nat_block = nature.prompt_block(people_store.for_turn(nature.of(npc), drops), nat_habit)
+                    # Phase 6 step 1: one of the residents brings its own note, which replaces the drawn nature.
+                    res_used = False
+                    if CFG.get("residents") and req.get("resident") is not None:
+                        try:
+                            res_note = residents.describe(req.get("resident"))
+                            if res_note:
+                                nat_block = residents.block(res_note)
+                                res_used = True
+                                # Stage 2: its stored life. A problem costs these lines only, never the note.
+                                if CFG.get("resident_lives") and LEDGER is not None:
+                                    try:
+                                        r_life = resident_life.get(LEDGER, npc)
+                                        if r_life is not None:
+                                            nat_block += "\n" + resident_life.lines(
+                                                r_life, ROSTER.usable(req.get("roster_stamp")) if ROSTER is not None else None,
+                                                avoid=request_names(req))
+                                        log(event="resident_life", request_id=rid, npc=npc, used=r_life is not None)
+                                    except Exception as e:
+                                        log(event="resident_life", request_id=rid, npc=npc, outcome="error",
+                                            error=f"{type(e).__name__}: {e}")
+                            log(event="resident", request_id=rid, npc=npc, used=bool(res_note))
+                        except Exception as e:
+                            log(event="resident", request_id=rid, npc=npc, outcome="error", error=f"{type(e).__name__}: {e}")
                     tr_nature = nat_block or ""
                     if nat_block:
                         persona = dict(persona, text=persona["text"] + "\n" + nat_block)
@@ -1631,6 +1673,16 @@ class Handler(BaseHTTPRequestHandler):
                                 log(event="post_life", request_id=rid, npc=npc, used="town-cousin")
                         except Exception as e:
                             log(event="post_life", request_id=rid, npc=npc, outcome="error", error=f"{type(e).__name__}: {e}")
+                    # Phase 6 stage 2: a townsperson whose off-stage relative is now one of the residents knows where that
+                    # relative lives now (each knows the other). A problem costs the line, never the reply.
+                    if CFG.get("resident_lives") and LEDGER is not None and ROSTER is not None:
+                        try:
+                            rk_line = resident_life.kin_line_for_owner(LEDGER, ROSTER.usable(req.get("roster_stamp")), npc)
+                            if rk_line:
+                                persona = dict(persona, text=persona["text"] + "\n" + rk_line)
+                                log(event="resident_life", request_id=rid, npc=npc, used="owner")
+                        except Exception as e:
+                            log(event="resident_life", request_id=rid, npc=npc, outcome="error", error=f"{type(e).__name__}: {e}")
                     # Dungeon healers, piece 1: the post block (posts.py). A problem costs the block, never the reply.
                     post = None
                     if CFG.get("posts", False) and req.get("post") is not None:
@@ -1663,8 +1715,11 @@ class Handler(BaseHTTPRequestHandler):
                     try:
                         bg_line = ""
                         pv = req.get("persona_vars") or {}
-                        if pp_text or post:
+                        if pp_text or post or res_used:
                             pass    # the block already holds the past, on every turn (design 8.1; the ASKED detector retires)
+                                    # - or this is one of the residents (Phase 6): its note is who it is, and no past is
+                                    # drawn from the catalogue and STORED for it (dev play 2026-12-26: an apprentice was
+                                    # given a catalogue past at her first talk, written for good)
                                     # - or this is a person at a post: its past is the post's story or none, never one
                                     # from the catalogue of town pasts, which may say they were born in the town
                         elif LEDGER is not None and (nature.cfg().get("backgrounds") or {}).get("enabled") and pv.get("town"):
@@ -1685,6 +1740,18 @@ class Handler(BaseHTTPRequestHandler):
                             persona = dict(persona, text=persona["text"] + "\n" + bg_line)
                     except Exception as e:
                         log(event="backgrounds", request_id=rid, npc=npc, outcome="error", error=f"{type(e).__name__}: {e}")
+                    # Town chatter, step 2: the player has just watched this townsperson at its work (chatter.py). A
+                    # problem costs the block, never the reply.
+                    if CFG.get("town_chatter", False) and req.get("chatter") is not None:
+                        try:
+                            ch = chatter.describe(req.get("chatter"))
+                            if ch:
+                                note = exchange.LORE_NOTE if CFG.get("town_lore", False) and exchange.lore_wanted(
+                                    ch["did"], ch["called"], ch["said"]) else ""
+                                persona = dict(persona, text=persona["text"] + "\n" + chatter.lines(ch, note))
+                            log(event="chatter", request_id=rid, npc=npc, used=bool(ch), said=bool(ch and ch["said"]))
+                        except Exception as e:
+                            log(event="chatter", request_id=rid, npc=npc, outcome="error", error=f"{type(e).__name__}: {e}")
             else:
                 persona = {"key": None, "groups": [], "town": "", "exclude": [],
                            "text": str(req.get("persona") or "")[:4000]}
@@ -2645,18 +2712,35 @@ class Handler(BaseHTTPRequestHandler):
                 done("rejected", reason="reactions are switched off")
                 answer({"ok": False, "error": "rejected: reactions are switched off"})
                 return
+            # Town chatter, step 2: one line to a player who has stopped to watch - its own reader too, no transcript.
+            aside = not react and exchange.is_aside(req)
+            if aside and not CFG.get("town_chatter", False):
+                done("rejected", reason="town chatter is switched off")
+                answer({"ok": False, "error": "rejected: town chatter is switched off"})
+                return
             # Rumour step C1: a reaction is parsed by its own reader, which never looks at a transcript.
-            ask = exchange.parse_reaction(req, RUMOUR_WORDS) if react else exchange.parse(req, RUMOUR_WORDS)
+            ask = (exchange.parse_reaction(req, RUMOUR_WORDS) if react else
+                   exchange.parse_aside(req, RUMOUR_WORDS) if aside else exchange.parse(req, RUMOUR_WORDS))
             # Step 2e D1: a made-up story the townsperson just told is the exchange's subject - its first line is the
             # story's stored text, resolved here from a typed id; whatever text the request carries there is replaced.
             story_raw = (req.get("exchange") or {}).get("story")
-            if story_raw is not None and not react:
+            if story_raw is not None and not react and not aside:
                 if not CFG.get("madeup_handoff", True):
                     raise exchange.Refused("made-up hand-off is switched off")
                 ask["transcript"][0]["text"] = exchange.made_up_opening(story_raw, MADEUP, ask["roster"], RUMOUR_WORDS)
                 ask["story"] = str(story_raw.get("id"))
+            # Routines (2026-12-27): a talk between two townsfolk carries where they are and what each is doing.
+            scene_raw = (req.get("exchange") or {}).get("scene")
+            scene = None
+            if scene_raw is not None and not react and not aside:
+                if not CFG.get("resident_exchange", False):
+                    raise exchange.Refused("resident exchanges are switched off")
+                if ask["speaker"]["kind"] != "townsperson" or ask["addressee"]["kind"] != "townsperson":
+                    raise exchange.Refused("a scene is for two townsfolk")
+                scene = exchange.parse_scene(scene_raw)
             tag = {"exchange": ask["id"], "step": ask["step"], "speaker": ask["speaker"]["kind"],
-                   **({"react": ask["react"]} if react else {})}
+                   **({"react": ask["react"]} if react else {}), **({"scene": True} if scene else {}),
+                   **({"aside": True} if aside else {})}
             persona = load_persona(req.get("persona_key"))
             ex_text, ex_info, ex_snap, ex_nature = "", {}, None, ""      # repair C1/D3: the trace's defaults
             if req.get("persona_vars"):
@@ -2664,7 +2748,8 @@ class Handler(BaseHTTPRequestHandler):
                 ex_habit = nature.habit_in_prompt(npc, "exchange:" + str(ask["id"]), f"{ask['id']}:{ask['step']}")   # rumour step C4
                 try:    # Stage 2: the same block on the NPC-to-companion path (design 8.1 "one builder")
                     ex_text, ex_info = people_block(req, npc, req["persona_vars"], "exchange:" + str(ask["id"]), f"{ask['id']}:{ask['step']}",
-                                                    extra_names=[ask["speaker"]["name"], ask["addressee"]["name"]] + list(ask.get("roster") or []))
+                                                    extra_names=[ask["speaker"]["name"]] + ([ask["addressee"]["name"]] if ask.get("addressee") else [])
+                                                    + list(ask.get("roster") or []))
                     ex_snap = ex_info.pop("_snapshot", None)
                 except Exception as e:
                     ex_text, ex_info = "", {}
@@ -2704,6 +2789,29 @@ class Handler(BaseHTTPRequestHandler):
                 done("ok", model=CFG["model"], say=say, **stats)
                 answer({"ok": True, "say": say, "action": "none", "model": CFG["model"], "kind": "exchange"})
                 return
+            if aside:
+                # Town chatter, step 2: the townsperson's persona (with its nature), the house rules, where it is, what
+                # it is doing and what it was just seen to do. No transcript, no acquaintance read, no subjects, no memory.
+                wx = weather.line(acquaint.central_today(cards.CENTRAL), CFG.get("shared_weather", False), req.get("falling"), CFG.get("real_weather", False))
+                tag["angle"] = exchange.ASIDE_ANGLES.index(angle := exchange.aside_angle())
+                lore_on = bool(CFG.get("town_lore", False))
+                system = SYSTEM_RULES + "\n\n" + persona["text"] + "\n\n" + exchange.aside_rules(ask, wx, angle, lore=lore_on)
+                budget_ms = min(int(req.get("budget_ms") or CFG["exchange_budget_ms"]), CFG["exchange_budget_ms"])
+                say, stats = ollama_line(system, exchange.aside_record(ask), max(0.5, (budget_ms - 250) / 1000),
+                                         CFG["exchange_max_tokens"])
+                say = exchange.one_line(exchange.spoken_only(say))
+                if not say:
+                    done("nothing", **stats)
+                    answer({"ok": False, "error": "nothing to add"})
+                    return
+                why = exchange_refused(say, ask) or ("lore" if lore_on and exchange.after_branch(say) else None)
+                if why:
+                    done("refused", why=why, say_sha=decency.fingerprint(say), **stats)
+                    answer({"ok": False, "error": f"refused ({why})"})
+                    return
+                done("ok", model=CFG["model"], say=say, **stats)
+                answer({"ok": True, "say": say, "action": "none", "model": CFG["model"], "kind": "exchange"})
+                return
             # Codex code R1 (A3-C2): remark() never raises and opens the rules file only when a read was asked for and
             # the switch is on - with A3 off this handler depends on nothing A2 did not.
             topics_on = bool(CFG.get("acquaintance", True) and CFG.get("acquaintance_topics", False))
@@ -2716,9 +2824,14 @@ class Handler(BaseHTTPRequestHandler):
                 # Nothing on record for these two (or memory off / unavailable): still vary the everyday subjects -
                 # the fixed "the road, the weather" list is why every chat drifted there (the owner, 2026-11-10).
                 fresh = acquaint.offer(topics.suggest_map)
+            lore_on = bool(scene and CFG.get("town_lore", False))   # batch 2: only ever in a talk between two townsfolk
+            if scene:   # two townsfolk: their own list of subjects (the owner, 2026-12-28), never the health-and-rest offer
+                share = max(0, min(60, int(CFG.get("town_lore_percent", 12)))) if lore_on else 0
+                fresh = [exchange.scene_subject(place=scene["place"], lore=share)] if ask["step"] == 0 else []
+                tag["subjects"] = fresh
             tag["acq"] = acq_state
             system = SYSTEM_RULES + "\n\n" + persona["text"] + "\n\n" + exchange.rules(ask, known, fresh, weather.line(acquaint.central_today(cards.CENTRAL), CFG.get("shared_weather", False), req.get("falling"), CFG.get("real_weather", False)), follow=topics_on,
-                                                                                    off_road=bool(CFG.get("companion_off_the_road", False)))
+                                                                                    off_road=bool(CFG.get("companion_off_the_road", False)), scene=scene, lore=lore_on)
             budget_ms = min(int(req.get("budget_ms") or CFG["exchange_budget_ms"]), CFG["exchange_budget_ms"])
             say, stats = ollama_line(system, exchange.record(ask), max(0.5, (budget_ms - 250) / 1000),
                                      CFG["exchange_max_tokens"])
@@ -2726,7 +2839,7 @@ class Handler(BaseHTTPRequestHandler):
                 done("nothing", **stats)
                 answer({"ok": False, "error": "nothing to add"})
                 return
-            why = exchange_refused(say, ask)
+            why = exchange_refused(say, ask) or ("lore" if lore_on and exchange.after_branch(say) else None)
             if why:   # refused text is never logged - a fingerprint + the reason
                 done("refused", why=why, say_sha=decency.fingerprint(say), **stats)
                 answer({"ok": False, "error": f"refused ({why})"})
@@ -3067,6 +3180,9 @@ def main():
             if CFG.get("posts_life") or CFG.get("posts_cousin"):   # dungeon healers piece 2: two additive tables
                 with LEDGER.lock:
                     post_life.ensure_tables(LEDGER.db)
+            if CFG.get("resident_lives"):      # Phase 6 stage 2: two additive tables (an older brain ignores them)
+                with LEDGER.lock:
+                    resident_life.ensure_tables(LEDGER.db)
             if CFG.get("people"):              # Stage 2: off by default; additive tables
                 people_store.ensure_tables(LEDGER)
                 nature.set_pins(lambda npc: people_store.pins(LEDGER, npc))   # the stored nature is the one that talks (6.4)

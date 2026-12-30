@@ -28,6 +28,14 @@ namespace Server.Mobiles
 
                 Add(new GenericBuyInfo(typeof(RecallRune), 15, 10, 0x1F14, 0));
 
+                // Avallone (the owner, chat, 2026-12-19 and 2026-12-26): moonstones of both kinds, 300 gold each, while the
+                // switch avallone.moonstonesSold is on. Bought only; the shop does not buy them back.
+                if (Server.Avallone.AvalloneRules.MoonstonesSold)
+                {
+                    Add(new GenericBuyInfo("1041490", typeof(Moonstone), 300, 10, 0xF8B, Moonstone.FeluccaHue, [MoonstoneType.Felucca]));
+                    Add(new GenericBuyInfo("1041491", typeof(Moonstone), 300, 10, 0xF8B, Moonstone.TrammelHue, [MoonstoneType.Trammel]));
+                }
+
                 Add(new GenericBuyInfo(typeof(RefreshPotion), 15, 10, 0xF0B, 0));
                 Add(new GenericBuyInfo(typeof(AgilityPotion), 15, 10, 0xF08, 0));
                 Add(new GenericBuyInfo(typeof(NightSightPotion), 15, 10, 0xF06, 0));

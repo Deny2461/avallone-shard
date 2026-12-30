@@ -1,0 +1,204 @@
+{
+  "_about": "SAMPLE list for the public copy of Avallone. It gives each of the sixteen residents an age band and, for some, a relative set aside for a later NPC (reserved: healer or open). The live shard's own list is private: there, some residents are also tied to a relative that townsfolk elsewhere already speak of (embodies and fate, see resident_life.py); those ids belong to its private pasts, so this sample has none.",
+  "residents": [
+    {
+      "key": "britain-resident-wenna",
+      "map": "Trammel",
+      "town": "Britain",
+      "name": "Wenna",
+      "sex": "woman",
+      "age_min": 52,
+      "age_max": 68,
+      "reserved": [
+        {
+          "for": "healer"
+        }
+      ]
+    },
+    {
+      "key": "britain-resident-corin",
+      "map": "Trammel",
+      "town": "Britain",
+      "name": "Corin",
+      "sex": "man",
+      "age_min": 22,
+      "age_max": 34
+    },
+    {
+      "key": "britain-resident-pip",
+      "map": "Trammel",
+      "town": "Britain",
+      "name": "Pip",
+      "sex": "man",
+      "age_min": 35,
+      "age_max": 50,
+      "reserved": [
+        {
+          "for": "healer"
+        }
+      ]
+    },
+    {
+      "key": "britain-resident-tobin",
+      "map": "Trammel",
+      "town": "Britain",
+      "name": "Tobin",
+      "sex": "man",
+      "age_min": 40,
+      "age_max": 55,
+      "reserved": [
+        {
+          "for": "open"
+        }
+      ]
+    },
+    {
+      "key": "britain-resident-gwen",
+      "map": "Trammel",
+      "town": "Britain",
+      "name": "Gwen",
+      "sex": "woman",
+      "age_min": 19,
+      "age_max": 28
+    },
+    {
+      "key": "britain-resident-kai",
+      "map": "Trammel",
+      "town": "Britain",
+      "name": "Kai",
+      "sex": "man",
+      "age_min": 26,
+      "age_max": 38,
+      "reserved": [
+        {
+          "for": "open"
+        }
+      ]
+    },
+    {
+      "key": "britain-resident-tacita",
+      "map": "Trammel",
+      "town": "Britain",
+      "name": "Tacita",
+      "sex": "woman",
+      "age_min": 30,
+      "age_max": 44,
+      "reserved": [
+        {
+          "for": "healer"
+        }
+      ]
+    },
+    {
+      "key": "britain-resident-tamsin",
+      "map": "Trammel",
+      "town": "Britain",
+      "name": "Tamsin",
+      "sex": "woman",
+      "age_min": 60,
+      "age_max": 74
+    },
+    {
+      "key": "britain-resident-errol",
+      "map": "Trammel",
+      "town": "Britain",
+      "name": "Errol",
+      "sex": "man",
+      "age_min": 52,
+      "age_max": 68,
+      "reserved": [
+        {
+          "for": "healer"
+        }
+      ]
+    },
+    {
+      "key": "britain-resident-lysa",
+      "map": "Trammel",
+      "town": "Britain",
+      "name": "Lysa",
+      "sex": "woman",
+      "age_min": 22,
+      "age_max": 34,
+      "reserved": [
+        {
+          "for": "open"
+        }
+      ]
+    },
+    {
+      "key": "britain-resident-harlan",
+      "map": "Trammel",
+      "town": "Britain",
+      "name": "Harlan",
+      "sex": "man",
+      "age_min": 35,
+      "age_max": 50
+    },
+    {
+      "key": "britain-resident-runa",
+      "map": "Trammel",
+      "town": "Britain",
+      "name": "Runa",
+      "sex": "woman",
+      "age_min": 40,
+      "age_max": 55,
+      "reserved": [
+        {
+          "for": "open"
+        }
+      ]
+    },
+    {
+      "key": "cove-resident-tate",
+      "map": "Trammel",
+      "town": "Cove",
+      "name": "Tate",
+      "sex": "woman",
+      "age_min": 19,
+      "age_max": 28,
+      "reserved": [
+        {
+          "for": "healer"
+        }
+      ]
+    },
+    {
+      "key": "cove-resident-garran",
+      "map": "Trammel",
+      "town": "Cove",
+      "name": "Garran",
+      "sex": "man",
+      "age_min": 26,
+      "age_max": 38
+    },
+    {
+      "key": "cove-resident-elin",
+      "map": "Trammel",
+      "town": "Cove",
+      "name": "Elin",
+      "sex": "woman",
+      "age_min": 30,
+      "age_max": 44,
+      "reserved": [
+        {
+          "for": "healer"
+        }
+      ]
+    },
+    {
+      "key": "cove-resident-amissa",
+      "map": "Trammel",
+      "town": "Cove",
+      "name": "Amissa",
+      "sex": "woman",
+      "age_min": 60,
+      "age_max": 74,
+      "reserved": [
+        {
+          "for": "open"
+        }
+      ]
+    }
+  ]
+}

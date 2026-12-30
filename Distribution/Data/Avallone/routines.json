@@ -1,0 +1,293 @@
+{
+  "version": 1,
+  "towns": {
+    "Britain": {
+      "clockX": 1434,
+      "clockY": 1690
+    }
+  },
+  "spots": {
+    "H1": {
+      "x": 1404,
+      "y": 1818,
+      "z": 0
+    },
+    "H2": {
+      "x": 1388,
+      "y": 1818,
+      "z": 0
+    },
+    "W1": {
+      "x": 1434,
+      "y": 1766,
+      "z": -3,
+      "face": "West"
+    },
+    "W2": {
+      "x": 1451,
+      "y": 1756,
+      "z": -3,
+      "face": "West"
+    },
+    "W3": {
+      "x": 1450,
+      "y": 1767,
+      "z": -3,
+      "face": "West"
+    },
+    "C1": {
+      "x": 1438,
+      "y": 1775,
+      "z": -3,
+      "face": "South"
+    },
+    "M1": {
+      "x": 1439,
+      "y": 1774,
+      "z": -3,
+      "face": "Left"
+    },
+    "F1": {
+      "x": 1440,
+      "y": 1761,
+      "z": -3,
+      "face": "West"
+    },
+    "F2": {
+      "x": 1436,
+      "y": 1762,
+      "z": -3,
+      "face": "Right"
+    },
+    "C2": {
+      "x": 1438,
+      "y": 1770,
+      "z": -3,
+      "face": "East"
+    }
+  },
+  "residents": [
+    {
+      "key": "britain-resident-wenna",
+      "town": "Britain",
+      "home": "H1",
+      "startJitter": 20,
+      "endJitter": 15,
+      "blocks": [
+        {
+          "from": "05:45",
+          "to": "10:00",
+          "kind": "work",
+          "tasks": [
+            {
+              "spot": "W1",
+              "acts": [
+                "*checks a knot*",
+                "*coils a rope*",
+                "*tugs a line to test it*"
+              ],
+              "doing": "checking the mooring ropes"
+            },
+            {
+              "spot": "W2",
+              "acts": [
+                "*hauls on a mooring line*",
+                "*shifts a crate*",
+                "*wipes her hands on her apron*"
+              ],
+              "doing": "shifting cargo on the dock"
+            },
+            {
+              "spot": "W3",
+              "acts": [
+                "*stacks a crate*",
+                "*counts the barrels*",
+                "*rolls her shoulders*"
+              ],
+              "doing": "stacking crates"
+            },
+            {
+              "spot": "F1",
+              "acts": [
+                "*eyes the morning catch*",
+                "*nods at the fisherman*"
+              ],
+              "visit": true,
+              "doing": "looking over the morning catch"
+            }
+          ],
+          "stayMin": 20,
+          "stayMax": 45,
+          "where": "at the west dock in Britain",
+          "roam": 16
+        },
+        {
+          "from": "10:00",
+          "to": "10:30",
+          "kind": "break",
+          "tasks": [
+            {
+              "spot": "M1",
+              "acts": [
+                "*stretches her back*",
+                "*takes a swig from a flask*"
+              ],
+              "doing": "taking a short rest from dock work"
+            }
+          ],
+          "stayMin": 60,
+          "stayMax": 120,
+          "where": "at the west dock in Britain"
+        },
+        {
+          "from": "10:30",
+          "to": "11:45",
+          "kind": "work",
+          "tasks": [
+            {
+              "spot": "W1",
+              "acts": [
+                "*checks a knot*",
+                "*coils a rope*",
+                "*tugs a line to test it*"
+              ],
+              "doing": "checking the mooring ropes"
+            },
+            {
+              "spot": "W2",
+              "acts": [
+                "*hauls on a mooring line*",
+                "*shifts a crate*",
+                "*wipes her hands on her apron*"
+              ],
+              "doing": "shifting cargo on the dock"
+            },
+            {
+              "spot": "W3",
+              "acts": [
+                "*stacks a crate*",
+                "*counts the barrels*",
+                "*rolls her shoulders*"
+              ],
+              "doing": "stacking crates"
+            },
+            {
+              "spot": "F1",
+              "acts": [
+                "*eyes the morning catch*",
+                "*nods at the fisherman*"
+              ],
+              "visit": true,
+              "doing": "looking over the morning catch"
+            }
+          ],
+          "stayMin": 20,
+          "stayMax": 45,
+          "where": "at the west dock in Britain",
+          "roam": 16
+        }
+      ],
+      "greetings": [
+        "Morning, {name}.",
+        "All right, {name}?",
+        "{name}. Busy day?",
+        "Mind the ropes, {name}."
+      ]
+    },
+    {
+      "key": "britain-resident-corin",
+      "town": "Britain",
+      "home": "H2",
+      "startJitter": 20,
+      "endJitter": 15,
+      "blocks": [
+        {
+          "from": "08:45",
+          "to": "11:50",
+          "kind": "watch",
+          "tasks": [
+            {
+              "spot": "C1",
+              "acts": [
+                "*squints at the sky*",
+                "*sniffs the wind*",
+                "*watches a gull*"
+              ],
+              "doing": "watching the water from the end of the pier"
+            },
+            {
+              "spot": "C2",
+              "acts": [
+                "*leans on a post*",
+                "*hums a sea shanty*",
+                "*shades his eyes*"
+              ],
+              "doing": "idling on the pier"
+            },
+            {
+              "spot": "F2",
+              "acts": [
+                "*inspects the catch*",
+                "*shakes his head at the nets*"
+              ],
+              "visit": true,
+              "doing": "looking over the fisherman's catch"
+            }
+          ],
+          "stayMin": 25,
+          "stayMax": 55,
+          "where": "at the west dock in Britain",
+          "roam": 16
+        }
+      ],
+      "greetings": [
+        "Fair winds, {name}!",
+        "Ahoy, {name}.",
+        "{name}! Seen that sky?",
+        "Steady as she goes, {name}."
+      ]
+    }
+  ],
+  "replies": [
+    "Can't complain.",
+    "Busy as ever.",
+    "Mind how you go.",
+    "Aye, you too.",
+    "Well enough, thanks."
+  ],
+  "scenes": [
+    {
+      "visitor": "britain-resident-wenna",
+      "host": "britain-resident-corin",
+      "place": "M1",
+      "hostSpot": "C1",
+      "pairs": [
+        {
+          "first": "host",
+          "line1": "Weather's turning by noon. I can smell it.",
+          "line2": "You said that yesterday, Corin. Still dry."
+        },
+        {
+          "first": "host",
+          "line1": "In my day we'd have that lot loaded before breakfast.",
+          "line2": "And dropped half of it overboard, I'd wager."
+        },
+        {
+          "first": "visitor",
+          "line1": "Morning, Corin. Reading the sky again?",
+          "line2": "Someone has to. The gulls can't be trusted."
+        },
+        {
+          "first": "host",
+          "line1": "I once tied a knot that held through three storms and a sea serpent.",
+          "line2": "Show me. Then I'll believe the storms."
+        },
+        {
+          "first": "visitor",
+          "line1": "Mind your feet, the planks are wet.",
+          "line2": "Wet planks? Lass, I've stood on wetter in my sleep."
+        }
+      ]
+    }
+  ]
+}

@@ -892,6 +892,81 @@ a separate, smaller builder instead, and it is kept in two tables of its own.
   step and the news, all off by default. The way back is the switches; the stored rows stay.
 - **Limits.** Played by one player. A supply run can end at a post (see Errands, supply runs).
 
+### Residents
+
+Sixteen ordinary people who are not shopkeepers, twelve in Britain and four in Cove, placed from the spawner data
+file like any other extra NPC.
+
+- **A note in place of a drawn nature.** Each resident has a short written note of who they are. With the switch on,
+  the shard sends it with a conversation and the brain puts it into the persona in place of the random nature, so a
+  written character is never also given a temper by the draw. The note is checked as plain text on both sides.
+- **Lines in passing.** Each has six or seven fixed lines, some tagged for the morning, the evening, the night or
+  the rain. A line is said only when the resident can see the player, then that resident is quiet to that player for
+  half an hour, and a town says no line sooner than three to five minutes after the last. No line is repeated until
+  the resident's others have been said. These lines never call the model.
+- **A small life.** The brain gives each resident an age, years in the town, single or widowed, and kin, written
+  once into tables of its own. A relative can be set aside for a later NPC. The list that drives this is private on
+  the live shard; the copy here is a sample.
+- **The notes and lines here are samples.** The live shard's are hand-written and kept private; the sample file has
+  the same keys, titles, outfits and tags.
+
+### A morning of their own
+
+Two residents follow a timetable (`routines.json`): blocks of game time, each with a kind (work, break, watch), a few
+tasks at named spots, how long to stay, and small acts shown as emotes.
+
+- **Cheap code decides, the model adds colour.** Where a resident should be, the walk there and the task in hand
+  are plain code driven by the town's clock. Nothing of it is saved: after a restart each starts from where it
+  stands.
+- **Routes are worked out ahead of time.** The stepping stones between a home and its spots are stored in
+  `routine-routes.json`, built on a test rig with a search that keeps to the roads, so a running shard does no map
+  search for them.
+- **Meetings.** When the two meet at a listed pair of spots, one greets the other by name with a fixed greeting. The
+  model writes the answer and a line or two more when it can; otherwise a fixed reply is said.
+- **Fail closed.** An entry that is not plain or not consistent leaves the whole file out, and routines stay off.
+
+### Talk between townsfolk
+
+The exchange that lets a companion and a townsperson trade a few lines also serves two townsfolk.
+
+- **A scene, not a chat with the player.** The shard sends who is speaking to whom, what each is doing and the lines
+  so far; the brain gives the speaker one subject from a short list of its own (trade and prices, taxes and tolls, a
+  good or a bad meal, ale, coin and wages, the court, songs and players, the monsters beyond the walls) and asks for
+  one line. Each line is checked like any other reply and can be refused; then a fixed line is said, or the talk ends.
+- **Background work.** These requests carry the lowest priority, so a player's own conversation is always served
+  first, and two who have talked rest before they talk again.
+
+### Town chatter
+
+`TownChatter.cs` and one data file, `town-acts.json`: for each of 42 trades, small acts shown as emotes, call-outs,
+pairs of an act and a line, and what the brain is told the person is doing; and openers that one townsperson says to
+another by name.
+
+- **Only beside a player.** A timer looks round each player every two seconds and does at most one thing per look,
+  for townsfolk the player can see. Every rate is a setting; a call-out or act comes about every twelve seconds near
+  a player, and one who has acted or talked rests.
+- **Openers become talk.** Two who stand within a few tiles may trade an opener and a fixed reply; with the talk
+  switch on the model carries it on as a talk between townsfolk. While two are talking, the others near that player
+  keep to silent acts.
+- **Stop and watch.** When a player stands still near, or steps towards, a townsperson who has just acted, a
+  neighbour may remark on it and the two talk, or the one watched says one model-written line to the player. For a
+  minute and a half afterwards a conversation with that townsperson is told what they were just seen doing and
+  heard saying.
+- **Lore, as seasoning.** One setting is the share of fixed lines drawn from lore: a town's own lines about its
+  Virtue, the trade's own lore lines, or the old tales. The brain draws a lore subject for about the same share of
+  talks, and adds one fixed paragraph of what is known in this land whenever a line touches it: the Virtues, the
+  Principles, the shrines and Lord British as fact, the oldest tales as hearsay. A line between townsfolk that names
+  anything from after this shard's history branched off is refused.
+- **Nothing is saved, and every line is plain text.** One line in the file that fails the plain-text rule leaves the
+  whole file out. An older shard ignores the newer parts of the file.
+
+### A little off the leash
+
+Ordinary townsfolk may wander one or two tiles beyond their own range when their home spot is indoors, three or four
+outdoors. Instead of the stock random step they walk to a spot inside that range, stand a while, and walk to another.
+The extra range is kept in memory beside the NPC's own, which is never written, so with the switch off every NPC is
+exactly as it was.
+
 ## 13. Companions
 
 A companion is a permanent character who travels with one player at a time and remembers everything you
@@ -974,11 +1049,12 @@ Avallónë also tunes the game itself. Each rule is a setting in `AvalloneRules`
 - more wildlife: extra animal-only spawn points for the empty land of the two old lands, as a data file loaded
   once with the stock spawner import; a few of them hold a wandering healer
 - a banker in Cove, placed from the same kind of data file
+- moonstones of both kinds sold by mages, one fixed colour per kind, and usable from the saddle
 
 ## 17. Testing and review
 
-- **Tests:** about 680 C# tests for the Avallónë code inside a content test suite of about 2,800, and about
-  1,290 brain tests. Privately there is also a byte-identical "golden" check that compares prompts with an earlier
+- **Tests:** about 750 C# tests for the Avallónë code inside a content test suite of about 2,870, and about
+  1,380 brain tests. Privately there is also a byte-identical "golden" check that compares prompts with an earlier
   revision; it needs the private history, so it is not in the public copy.
 - **Model trials:** a harness replays fixed conversations against candidate models, measuring speed and
   checking persona, era and refusal behaviour, before any model change.

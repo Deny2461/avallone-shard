@@ -1196,6 +1196,8 @@ public abstract partial class BaseAI
 
     public virtual void Activate()
     {
+        Server.Avallone.AI.Leash.OnActivate(Mobile);   // Avallone: townsfolk are already about when a player arrives
+
         if (!AITimer.Running)
         {
             AITimer.Activate();

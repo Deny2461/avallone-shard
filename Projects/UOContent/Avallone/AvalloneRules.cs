@@ -171,9 +171,16 @@ public static class AvalloneRules
     // cross. See SerpentPillars.
     public static bool SerpentPillarShips { get; set; } = true;
 
+    public static bool MoonstonesSold { get; private set; }
+    public static bool MoonstoneWhileMounted { get; private set; }
+
     public static void Configure()
     {
         HousePerCharacter = ServerConfiguration.GetOrUpdateSetting("avallone.housePerCharacter", true);
+        // the owner, chat, 2026-12-19; 2026-12-26: 300 gold each, both kinds.
+        MoonstonesSold = ServerConfiguration.GetOrUpdateSetting("avallone.moonstonesSold", false);
+        // the owner, chat, 2026-12-26: a moonstone may be buried from the saddle (the stock rule refuses a rider).
+        MoonstoneWhileMounted = ServerConfiguration.GetOrUpdateSetting("avallone.moonstoneWhileMounted", false);
         // the owner, 2026-10-03. Everyone gets stock 5 + this.
         FollowersBonus = ServerConfiguration.GetOrUpdateSetting("avallone.followersBonus", 2);
         FollowersByTaming = ServerConfiguration.GetOrUpdateSetting("avallone.followersByTaming", true);

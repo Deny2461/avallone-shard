@@ -73,6 +73,10 @@ public sealed record PostAsk(
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string Company = null // who shares the place with them, in a few plain words (the owner, chat, 2026-12-14)
 );
 
+// Phase 6 step 1 (Townsfolk/Residents.cs): an ordinary resident's own note - who they are, in words we wrote and the owner
+// approved. Set only while avallone.residents.notes is on; null = not sent.
+public sealed record ResidentAsk(string Note);
+
 public sealed record ProfessionAsk(System.Collections.Generic.Dictionary<string, int> Skills, bool Female);
 
 // Rumour step, Part A (a player corrects a story about themselves; Rumours/Corrections.cs).
@@ -129,8 +133,37 @@ public sealed record ExchangeAsk(
     // Step 2e D1: set only when the exchange's subject is a made-up story the townsperson just told - a typed id the brain
     // resolves to the story's STORED text (the first transcript line is then a placeholder the brain replaces). Null =
     // left out, so an older brain sees exactly the request it always saw.
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExchangeStory Story = null
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExchangeStory Story = null,
+    // Routines (2026-12-27): set only on an exchange between two townsfolk started by a resident's day - where they are
+    // and what each is doing, in the plain words of Data/Avallone/routines.json. Null = left out, so an older brain sees
+    // exactly the request it always saw.
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExchangeScene Scene = null,
+    // Town chatter, step 2 (2026-12-30): set only on a townsperson's ONE line to a player who has stopped to watch it at
+    // its work. Such a step carries an EMPTY transcript and no addressee. Null = left out, so an older brain sees exactly
+    // the request it always saw.
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExchangeAside Aside = null
 );
+
+// Where the speaker is, what it is doing, and what it was just seen to do (Did, an act) or heard to call out (Called) -
+// all plain words from Data/Avallone/town-acts.json. One of Did and Called is set.
+public sealed record ExchangeAside(
+    string Place, string Doing,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string Did,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string Called
+);
+
+// Town chatter, step 2: rides on a player's conversation turn with a townsperson that this player has just watched at
+// its work (Townsfolk/TownChatter.AskFor). Doing, Did and Called as above; Said = the one line it then said to the
+// player, if it did. Null = not sent.
+public sealed record ChatterAsk(
+    string Doing,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string Did,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string Called,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string Said
+);
+
+// Me = what the step's speaker is doing, Other = what the one it answers is doing.
+public sealed record ExchangeScene(string Place, string Me, string Other);
 
 public sealed record ExchangeStory(string Id, string Source, long Pt, string Town);
 
@@ -212,6 +245,12 @@ public sealed record AiRequest(
 
     // Dungeon healers, piece 1: set only for a townsperson whose spawner entry carries a post; null = not sent.
     public PostAsk Post { get; init; }
+
+    // Phase 6 step 1: set only for one of the residents while avallone.residents.notes is on; null = not sent.
+    public ResidentAsk Resident { get; init; }
+
+    // Town chatter, step 2: set only for a townsperson this player has just watched at its work; null = not sent.
+    public ChatterAsk Chatter { get; init; }
 
     // One conversation lease per NPC + subject: a second request while one is pending is refused.
     public string LeaseKey => $"{NpcId:N}:{SubjectId:N}";

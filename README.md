@@ -118,6 +118,24 @@ The whole project follows one rule: **the AI adds flavour and life; it never get
   is really raining or snowing where they stand, that is what they tell you.
 - **You can tell who is talking by colour.** Townsfolk and creatures speak in green; companions and the wandering
   sellsword in yellow.
+- **Towns have ordinary residents.** Sixteen people who keep no shop live in two towns: a dockhand, a ratcatcher, a
+  washerwoman, a lamplighter, an off-duty guard and others. Each has a short written character of their own, a small
+  life (an age, years in the town, kin) and a few lines they may say as you pass, some kept for the morning, the
+  evening, the night or the rain. They speak only when they can see you, and not often.
+- **Some keep a morning of their own.** Two of them follow a timetable at Britain's west dock. They walk from home to
+  their work along the roads, check ropes, shift crates or watch the water, take a rest, and greet each other when
+  they meet.
+- **Townsfolk talk to each other.** Two townsfolk standing near each other may trade a line by name, and the model
+  carries the talk on for a few lines about everyday things: trade and prices, taxes, a good or a bad meal, ale, the
+  court. Your own conversation always comes first.
+- **A town is busy with small things.** Walk through any town and the people of 42 trades do small things of their
+  trade and call out as you pass. Stop to watch one, or step closer, and a neighbour may remark on it, or the one you
+  watched may say a line to you. Speak to them afterwards and they know what they were just doing.
+- **They know the lore of the land.** About one of those lines in eight touches the eight Virtues, the shrines or
+  the old tales, and each town of Virtue speaks of its own. The old tales are told as hearsay, and nobody has heard
+  of anything that happened after this shard's history branched off.
+- **They move about.** Ordinary townsfolk stroll a few tiles from their place and stand a while, a little further
+  outdoors than in.
 - **A wandering sellsword lives his own life.** He travels, hunts, sells his loot, banks and rests, whether
   or not anyone is watching.
 
@@ -135,6 +153,7 @@ hook was needed.
 | `Mobiles/` | Mirabel, the first talking NPC |
 | `Named/` | The shared layer for named NPCs, and a GM view that explains every number |
 | `Townsfolk/` | The **identity lock**: a seat for every resident townsperson, so name, looks and AI identity survive a respawn or a restore (a register kept outside the saves, a reconcile at every start, quarantine instead of guessing, the `[Seats` operator commands); the **town roster** the shard sends to the brain; a read-only census |
+| `Routines/` | **Daily routines:** a resident's timetable in blocks of game time, the walk between home and its spots along stored routes, the tasks and small acts at each place, and the meetings with greetings; the data loader that leaves the whole file out when one entry is wrong |
 | `Errands/` | **Errands:** when a townsperson may ask a favour, the offer and how a yes or no is read, delivery, return and pay, the saved errand log, the switches and the `[Errands` commands for players and operators. **Goods orders** (`ErrandGoods.cs`, `GoodsCatalog.cs`): the order, the hand-in of a commodity deed, coin and items paid from written claims, the supplier's gift, and the trade apron. **Locked boxes** (`ErrandBox.cs`, `ErrandBoxes.cs`): the box item, the offer, the hand-over by dropping the box on its receiver, and what becomes of a box when its errand ends |
 | `Rumours/` | The **deed hooks** that turn public events into news, the played-time clock, and how rumours are spoken with names bound safely |
 | `Wanderers/` | The self-directed sellsword: travel, hunt, sell, bank, rest, with route planning |
@@ -154,6 +173,7 @@ and keeps long-term memory in SQLite.
 | Reputation and pasts | `reputation.py` (a town's view of a player), `backgrounds.py` + `backgrounds.json` (townsfolk pasts) |
 | Townsfolk lives | `people.py` (ages, years, families: pure functions with their own audit), `people_store.py` (storage, and the code-written lines about an NPC's own life), `people_rules.json`, `people_tags.json`, `people_lists.json`, `people_names.json`, `townroster.py` (the town list the shard sends), `town_knowledge.py` (the nearest places, by direction), `world.py` + `world.json` (town, kingdom, world) |
 | Errands | `errands.py` (who may be asked to carry what to whom, and the proof the shard checks at every step), `errands_people.py` (cousins in other towns and people a townsperson knows: drawn once, fingerprinted, audited at every start), `errands_text.py` + `errands_lists.json` (the fixed sentences and the closed word lists; the goods lines and the locked-box lines each carry their own version number) |
+| Residents and town talk | `residents.py` (a resident's own note), `resident_life.py` + `resident_lives.json` (their ages and kin; the list is a sample), `exchange.py` (a few lines between two characters: the subjects, the lore note and the checks on each line), `chatter.py` (what a townsperson was just seen doing, for the next conversation) |
 | Guards | `decency.py`, `shop_hint.py`, `variety.py` (repeat catcher) |
 | Personas | `personas/` (sample personalities) |
 | Knowledge | `lore.py`, `companion_secrets.py` (the code only; the secret text lives outside the repository) |
@@ -163,10 +183,13 @@ and keeps long-term memory in SQLite.
 
 - `Distribution/Data/Avallone/`: companion home spots, gift likes, extra spawners, turning-point rules
   (sample), the word list used for name matching, and `goods.json` (every amount, price, chance and reward list of
-  the goods orders; its values suit a shard of one to four players).
-- `Projects/UOContent.Tests/Tests/Avallone/`: about 650 C# tests across 53 files. The shard's content test
-  suite runs about 2,700 tests.
-- `brain/test_*.py`: about 1,290 Python tests across about 65 files. Run them **one file at a time**. A
+  the goods orders; its values suit a shard of one to four players). Also the residents' notes and lines
+  (`residents.json`, sample), two morning timetables and their walking routes (`routines.json`,
+  `routine-routes.json`), and the town chatter (`town-acts.json`: the acts, call-outs, openers and lore lines of 42
+  trades).
+- `Projects/UOContent.Tests/Tests/Avallone/`: about 750 C# tests across 62 files. The shard's content test
+  suite runs about 2,870 tests.
+- `brain/test_*.py`: about 1,380 Python tests across about 70 files. Run them **one file at a time**. A
   single-process run of all of them has known cross-file leakage.
 
 ## Running it, in outline

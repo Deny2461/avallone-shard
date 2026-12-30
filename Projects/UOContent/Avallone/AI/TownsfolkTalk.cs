@@ -759,6 +759,8 @@ public static class TownsfolkTalk
             NameCheck = NameCheckFor(from), // Stage 2 repair, decision 9
             Profession = Profession.For(from), // profession build 1: null while the switch is off
             Post = Server.Avallone.AvalloneSpawns.PostAskFor(npc), // dungeon healers piece 1: null for nearly everyone
+            Resident = Server.Avallone.Townsfolk.Residents.AskFor(npc), // Phase 6 step 1: null for everyone else
+            Chatter = Server.Avallone.Townsfolk.TownChatter.AskFor(npc, from), // town chatter step 2: null for nearly everyone
             Errand = errand.Ask             // errands build 1: null on nearly every turn
         };
 

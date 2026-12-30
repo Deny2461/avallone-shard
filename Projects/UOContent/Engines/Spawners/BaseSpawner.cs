@@ -1131,6 +1131,7 @@ public abstract partial class BaseSpawner : Item, ISpawner
                 m.OnAfterSpawn();
                 OnSpawned(entry, m);
                 Server.Avallone.Townsfolk.Seats.OnSpawned(this, m); // Avallone townsfolk step: the place keeps the person
+                Server.Avallone.Townsfolk.Residents.OnSpawned(this, m); // Phase 6 step 1: a resident is dressed every time
             }
             else if (entity is Item item)
             {

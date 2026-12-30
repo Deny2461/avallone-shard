@@ -44,6 +44,10 @@ public abstract partial class BaseAI
     /// classify.</summary>
     public ApproachOutcome LastApproach { get; private set; }
 
+    // Avallone routines (2026-12-27): seconds per step this AI wants while it travels; 0 = no cap. Read by
+    // BaseCreature.CurrentMoveSpeed in passive mode only.
+    public virtual double TravelMoveSpeed => 0;
+
     // --- Move intent (see ContinueMove) ------------------------------------------------
     // Durable movement goal renewed by en-route ApproachTarget/MoveToPoint calls; while
     // live, the AITimer wakes at NextMove between think ticks to advance the step.
@@ -570,6 +574,8 @@ public abstract partial class BaseAI
         _moveIntentExpire = Core.TickCount + (long)(Mobile.CurrentSpeed * 2000) + 250;
     }
 
+    public virtual bool MayContinueMove() => true;
+
     public void ClearMoveIntent()
     {
         _moveIntentTarget = null;
@@ -595,6 +601,12 @@ public abstract partial class BaseAI
     {
         if (!TryGetMoveWake(out var nextMove) || Core.TickCount - nextMove < 0)
         {
+            return;
+        }
+
+        if (!MayContinueMove())   // Avallone: a resident that has been spoken to stands, between decisions too
+        {
+            ClearMoveIntent();
             return;
         }
 

@@ -87,6 +87,25 @@ public static class Conversation
 
     public static bool HeldBy(Mobile player, Mobile me) => me != null && Partner(player) == me;
 
+    // True when some player is talking with this character now (routines: a resident stops and listens).
+    public static bool HasPartner(Mobile me)
+    {
+        if (me == null)
+        {
+            return false;
+        }
+
+        foreach (var (player, p) in _partners)
+        {
+            if (p.Partner == me && Partner(player) == me)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static bool Holds(Mobile player, Mobile partner, DateTime last) =>
         partner is { Deleted: false, Alive: true, Hidden: false } && !player.Deleted && player.Map != null &&
         player.Map != Map.Internal && partner.Map == player.Map && player.InRange(partner, Range) &&

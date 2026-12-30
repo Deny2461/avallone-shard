@@ -462,7 +462,10 @@ public class BoxErrandsTests : IDisposable
         Assert.Equal(_senderId.ToString(), f.GetProperty("sender_id").GetString());
         Assert.Equal(_receiverId.ToString(), f.GetProperty("receiver_id").GetString());
         Assert.False(f.GetProperty("head_start").GetBoolean());
-        Assert.DoesNotContain("420", facts); // amounts are not in the event
+        // Amounts are not in the event. Checked per value, not as a substring of the whole text: a random id can hold
+        // the digits 420 (an existing flake, seen on the shard container 2026-12-26).
+        Assert.DoesNotContain(f.EnumerateObject(), p => p.Value.ValueKind == JsonValueKind.Number && p.Value.GetRawText() == "420");
+        Assert.DoesNotContain(f.EnumerateObject(), p => p.Value.ValueKind == JsonValueKind.String && p.Value.GetString() == "420");
         Assert.Equal(1, Errands.AllowanceForTests(_char, row.AccrualDay));
 
         // a second box cannot be conjured from the finished errand

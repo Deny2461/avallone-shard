@@ -69,6 +69,8 @@ public static class Exchange
 
     private static readonly Regex MadeUpId = new(@"^mu-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-z]{1,10}$", RegexOptions.CultureInvariant);
     public const int ReactSorts = 6;   // party.ANGLES / exchange.REACTIONS in the brain
+    // Talk between two townsfolk has its own, shorter rest (the owner, chat, 2026-12-28: more of it - it is what the local model is for).
+    public static TimeSpan ResidentRest { get; set; } = TimeSpan.FromSeconds(90);
     public static TimeSpan NpcRest { get; set; } = TimeSpan.FromMinutes(4);   // per townsperson, booked before the first call
     public static int RepliesBetween { get; set; } = 2;                       // NPC replies a player hears between exchanges
     // the owner, chat, 2026-11-09 (after play test 2: every exchange was exactly three lines)
@@ -145,6 +147,16 @@ public static class Exchange
         public string[] Topics;
         public readonly List<ExchangeLine> Transcript = [];
         public string[] Roster;
+        // Routines (2026-12-27): a talk between two townsfolk. Place and Doing[i] (what Voices[i] is doing) ride to the
+        // brain; Fallback is the approved line Voices[0] says if the model gives no first line.
+        public string ScenePlace;
+        public string[] Doing;
+        public string Fallback;
+        // Town chatter, step 2 (2026-12-30): ONE line from a townsperson to the player who has stopped to watch it. Both
+        // Voices are then the same townsperson; the transcript stays empty; OnAside hears the line that was really said
+        // (the model's, or the approved fallback).
+        public ExchangeAside Aside;
+        public Action<string> OnAside;
         public long DeadlineAt;
         public readonly CancellationTokenSource Cts = new();
         public bool Ended;
@@ -178,6 +190,7 @@ public static class Exchange
     {
         Enabled = ServerConfiguration.GetOrUpdateSetting("avallone.ai.exchanges", false);
         NpcRest = TimeSpan.FromMinutes(Math.Max(0, ServerConfiguration.GetOrUpdateSetting("avallone.ai.exchangeNpcRestMinutes", 4)));
+        ResidentRest = TimeSpan.FromSeconds(Math.Max(0, ServerConfiguration.GetOrUpdateSetting("avallone.ai.residentRestSeconds", 90)));
         RepliesBetween = Math.Max(0, ServerConfiguration.GetOrUpdateSetting("avallone.ai.exchangeRepliesBetween", 2));
         PauseMin = TimeSpan.FromSeconds(Math.Clamp(ServerConfiguration.GetOrUpdateSetting("avallone.ai.exchangePauseSeconds", 2), 0, 6));
         MaxLines = Math.Clamp(ServerConfiguration.GetOrUpdateSetting("avallone.ai.exchangeMaxLines", MaxSteps), 1, MaxSteps);
@@ -185,6 +198,7 @@ public static class Exchange
         Reactions = ServerConfiguration.GetOrUpdateSetting("avallone.ai.reactions", false);
         AfterFarewell = ServerConfiguration.GetOrUpdateSetting("avallone.ai.exchangeAfterFarewell", false);
         MadeUpHandoff = ServerConfiguration.GetOrUpdateSetting("avallone.ai.madeUpHandoff", true);
+        ResidentTalk = ServerConfiguration.GetOrUpdateSetting("avallone.ai.residentExchanges", false);
         EventSink.Speech += OnSpeech;
         CommandSystem.Register("Exchanges", AccessLevel.Administrator, Exchanges_OnCommand);
     }
@@ -393,6 +407,169 @@ public static class Exchange
         return new ExchangeStory(d.Story, "made_up", Server.Avallone.Rumours.PlayedClock.Seconds, d.Town);
     }
 
+    // Routines (2026-12-27; the owner, chat: AI-written talk between NPCs, with the approved lines as opener and fallback). A
+    // second starter: two townsfolk whom a resident's day has brought together, beside a player who can see them. The
+    // opener has ALREADY said `opening` (an approved line, said by code); the model writes the answer and up to
+    // `maxLines` lines in all, alternating. Every exchange rule holds: one at a time on the shard, the watching player's
+    // next line ends it, only while the model is free, talk only. Nothing is recorded (no "talked with" fact). If no
+    // first line comes, the answerer says `fallback` (approved) instead. Switch avallone.ai.residentExchanges, off by
+    // default; false = the caller says the fixed reply itself.
+    public static bool ResidentTalk { get; private set; }
+
+    public static bool Involves(Mobile m) => _active is { Ended: false } run && Array.Exists(run.Voices, v => v.Mobile == m);
+
+    public static bool TryStartBetween(
+        Mobile opener, Mobile answerer, PlayerMobile watcher, string opening, string fallback, string place,
+        string openerDoing, string answererDoing, int maxLines
+    )
+    {
+        if (!Enabled || !ResidentTalk || !AiGateway.Enabled || watcher == null || string.IsNullOrEmpty(opening) ||
+            string.IsNullOrEmpty(place) || string.IsNullOrEmpty(openerDoing) || string.IsNullOrEmpty(answererDoing))
+        {
+            return false;
+        }
+
+        if (!TownsfolkTalk.IsTownsperson(answerer) || !TownsfolkTalk.IsTownsperson(opener))
+        {
+            return false;   // R5-04: the shared eligibility decision, for both voices
+        }
+
+        var a = VoiceOf(answerer);
+        var b = VoiceOf(opener);
+        var now = AiGateway.Clock();
+        var why = _active != null ? "another exchange is running" :
+            a is not { Kind: "townsperson" } || b is not { Kind: "townsperson" } ? "not two townsfolk" :
+            Conversation.Partner(watcher) != null ? "the player is in a conversation" :
+            _restUntil.TryGetValue(answerer.Serial, out var until) && now < until ? "the answerer spoke in an exchange a moment ago" :
+            !ModelFree() ? "the model is busy" : null;
+
+        Run run = null;
+        if (why == null)
+        {
+            var roster = Server.Avallone.Rumours.RumourSpeech.CurrentRoster();
+            var names = new string[roster.Length];
+            for (var i = 0; i < roster.Length; i++)
+            {
+                names[i] = roster[i].Name;
+            }
+
+            run = new Run
+            {
+                Id = Guid.NewGuid().ToString("N")[..8],
+                Player = watcher,
+                Voices = [a, b],
+                Revision = Revision(watcher),
+                Roster = names,
+                Steps = Math.Clamp(maxLines, 1, Math.Clamp(MaxLines, 1, MaxSteps)),
+                OpeningChars = opening.Length,
+                ScenePlace = place,
+                Doing = [answererDoing, openerDoing],
+                Fallback = fallback
+            };
+            run.DeadlineAt = now + (long)DeadlineFor(run.Steps).TotalMilliseconds;
+            run.Transcript.Add(new ExchangeLine(b.Name, opening));
+            _active = run;
+            if (!StillGood(run, out why))
+            {
+                _active = null;
+                run.Cts.Dispose();
+            }
+        }
+
+        if (why != null)
+        {
+            logger.Information("Exchange: not started between {A} and {B} - {Reason}", opener.Name, answerer.Name, why);
+            return false;
+        }
+
+        _restUntil[answerer.Serial] = now + (long)ResidentRest.TotalMilliseconds;   // booked before the first call, as always
+        Started++;
+        logger.Information("Exchange start {Id}: {A} <-> {B} (townsfolk, {Place}) beside {Player}, up to {Steps} line(s)",
+            run.Id, a.Name, b.Name, place, watcher.Name, run.Steps);
+        _ = RunAsync(run);
+        return true;
+    }
+
+    // Town chatter, step 2 (2026-12-30; the owner, chat: when he stops to watch an NPC at its work, something more should
+    // happen, and the model may take over). A third starter: ONE line from a townsperson to the player who has stopped
+    // to watch it - written by the model from where it is, what it is doing and what it was just seen to do or heard to
+    // call out, all approved words from the chatter file. It is a one-line exchange, so every exchange rule holds: one
+    // at a time on the shard, only while the model is free, the player's own next line ends it, talk only, nothing is
+    // recorded. If the model gives no line, the townsperson says `fallback` (approved) instead; null = it says nothing.
+    // `said` hears the line that was really spoken. Same switch as the talk between two townsfolk.
+    public static bool TryStartAside(
+        Mobile npc, PlayerMobile watcher, string place, string doing, string did, string called, string fallback,
+        Action<string> said = null
+    )
+    {
+        if (!Enabled || !ResidentTalk || !AiGateway.Enabled || watcher == null || npc == null || string.IsNullOrEmpty(place) ||
+            string.IsNullOrEmpty(doing) || string.IsNullOrEmpty(did) && string.IsNullOrEmpty(called))
+        {
+            return false;
+        }
+
+        if (!TownsfolkTalk.IsTownsperson(npc))
+        {
+            return false;
+        }
+
+        var a = VoiceOf(npc);
+        var now = AiGateway.Clock();
+        var why = _active != null ? "another exchange is running" :
+            a is not { Kind: "townsperson" } ? "not a townsperson" :
+            Conversation.Partner(watcher) != null ? "the player is in a conversation" :
+            !ModelFree() ? "the model is busy" : null;
+
+        Run run = null;
+        if (why == null)
+        {
+            var roster = Server.Avallone.Rumours.RumourSpeech.CurrentRoster();
+            var names = new string[roster.Length];
+            for (var i = 0; i < roster.Length; i++)
+            {
+                names[i] = roster[i].Name;
+            }
+
+            run = new Run
+            {
+                Id = Guid.NewGuid().ToString("N")[..8],
+                Player = watcher,
+                Voices = [a, a],
+                Revision = Revision(watcher),
+                Roster = names,
+                Steps = 1,
+                OpeningChars = (called ?? did).Length,
+                ScenePlace = place,           // as for a talk between two townsfolk: it gives way to any player, records nothing
+                Doing = [doing, doing],
+                Fallback = fallback,
+                Aside = new ExchangeAside(place, doing, string.IsNullOrEmpty(did) ? null : did, string.IsNullOrEmpty(called) ? null : called),
+                OnAside = said
+            };
+            run.DeadlineAt = now + (long)DeadlineFor(1).TotalMilliseconds;
+            _active = run;
+            if (!StillGood(run, out why))
+            {
+                _active = null;
+                run.Cts.Dispose();
+            }
+        }
+
+        if (why != null)
+        {
+            logger.Information("Exchange: {Npc} says nothing to the one watching - {Reason}", npc.Name, why);
+            return false;
+        }
+
+        _restUntil[npc.Serial] = now + (long)ResidentRest.TotalMilliseconds;
+        Started++;
+        AsidesStarted++;
+        logger.Information("Exchange start {Id}: {A} to the one watching ({Place}), one line", run.Id, a.Name, place);
+        _ = RunAsync(run);
+        return true;
+    }
+
+    public static int AsidesStarted { get; private set; }
+
     private static bool TryStart(
         Mobile npc, PlayerMobile pm, TravelParty.PartyAsk party, string spoken, bool excluded, int since, int openingRevision,
         int? reactSort = null, ExchangeStory story = null
@@ -562,6 +739,9 @@ public static class Exchange
                 // Townsfolk step (Codex code R1 F4): a townsperson's voice was captured when the exchange began; it must
                 // still be eligible before every model call and every line - a quarantine ends the exchange here.
                 v.Kind == "townsperson" && !TownsfolkTalk.IsTownsperson(m) ? $"{v.Name} may no longer take part" :
+                // Routines 6 (R5-04): a talk between two townsfolk gives way to ANY player who has begun using either of
+                // them - a shop opened, a word spoken - not only to the one it is played beside.
+                run.ScenePlace != null && Conversation.HasPartner(m) ? $"a player is with {v.Name}" :
                 m.Hidden ? $"{v.Name} is out of sight" :
                 m.Map != pm.Map || !m.InRange(pm, Range) ? $"{v.Name} is out of earshot" :
                 (m as BaseCreature)?.ControlMaster != v.Master ? $"{v.Name} changed owner" : null;
@@ -577,7 +757,7 @@ public static class Exchange
             for (var step = 0; step < run.Steps; step++)
             {
                 await Pause(
-                    run.React != null
+                    run.React != null || run.Aside != null
                         ? PauseFor(run.OpeningChars, Utility.RandomDouble())   // C1: time to "hear" a line of that length
                         : PauseFor(run.Transcript.Count > 0 ? run.Transcript[^1].Text : null, Utility.RandomDouble())
                 );
@@ -607,15 +787,17 @@ public static class Exchange
                         run.Id,
                         step,
                         new ExchangeVoice(speaker.Kind, speaker.Name, speaker.Title),
-                        new ExchangeVoice(other.Kind, other.Name, other.Title),
+                        run.Aside != null ? null : new ExchangeVoice(other.Kind, other.Name, other.Title),   // an aside is to the player
                         speaker.Mobile is BaseCompanion c ? CompanionTrust.Band(c.GetTrust(run.Player)) : "",
-                        run.React != null ? [] : run.Transcript.ToArray(),   // C1: a reaction sends no words at all
+                        run.React != null || run.Aside != null ? [] : run.Transcript.ToArray(),   // C1: a reaction sends no words at all
                         run.Roster,
                         step == run.Steps - 1,
-                        run.React != null ? null : KnownNow(other.AiId),      // ... and asks for no memory read
+                        run.React != null || run.Aside != null ? null : KnownNow(other.AiId),      // ... and asks for no memory read
                         run.React,
                         // Step 2e D1: every step, so the brain replaces line 0 - with the CURRENT played clock (code R1-3)
-                        run.Story == null ? null : run.Story with { Pt = Server.Avallone.Rumours.PlayedClock.Seconds }
+                        run.Story == null ? null : run.Story with { Pt = Server.Avallone.Rumours.PlayedClock.Seconds },
+                        run.ScenePlace == null || run.Aside != null ? null : new ExchangeScene(run.ScenePlace, run.Doing[step % 2], run.Doing[(step + 1) % 2]),
+                        run.Aside
                     )
                 };
 
@@ -664,11 +846,23 @@ public static class Exchange
 
                 // Talk only: reply.Action is never read here.
                 var text = reply.Text.Trim();
-                speaker.Mobile.Direction = speaker.Mobile.GetDirectionTo(other.Mobile);
+                speaker.Mobile.Direction = speaker.Mobile.GetDirectionTo(run.Aside != null ? run.Player : other.Mobile);
                 Speak(speaker.Mobile, text);
                 run.Lines++;
                 LinesSaid++;
                 run.Transcript.Add(new ExchangeLine(speaker.Name, text));
+                if (run.Aside != null)
+                {
+                    try
+                    {
+                        run.OnAside?.Invoke(text);
+                    }
+                    catch (Exception ex)
+                    {
+                        logger.Warning(ex, "Exchange {Id}: the aside's listener failed", run.Id);
+                    }
+                }
+
                 if (reply.Topics != null)
                 {
                     // The candidate covered the spoken lines plus this one, and this one has now been spoken. An answer
@@ -685,7 +879,7 @@ public static class Exchange
                 // the owner's A3 play test (2026-11-10): the closing line was a question
                 // and nobody answered it. The model is asked to close without one, but does not always. So code decides:
                 // a closing question earns the other speaker ONE short answer, once, and never past the cap.
-                if (run.React == null &&   // C1: a reaction is one line, question or not
+                if (run.React == null && run.Aside == null &&   // C1: a reaction is one line, question or not - and so is an aside
                     step == run.Steps - 1 && !run.Extended && text.EndsWith('?') && run.Steps < Math.Clamp(MaxLines, 1, MaxSteps))
                 {
                     run.Extended = true;
@@ -744,7 +938,38 @@ public static class Exchange
             Completed++;
         }
 
-        if (run.Lines > 0 && run.React == null)
+        // Routines: the approved reply is never lost - if the model gave no first line, the answerer says it (not when the
+        // player has spoken or gone: then silence is right).
+        // R5-04: ONLY when the model was the reason (it gave no line, or was needed elsewhere). Any other end is a decision
+        // to stop - a player spoke or left, a voice was ruled out, someone else began a conversation - and then silence
+        // is right. And both must still be free and allowed to speak at this moment.
+        if (run.Lines == 0 && run.Fallback != null &&
+            (reason == "the model is busy" || reason.StartsWith("step ", StringComparison.Ordinal)))
+        {
+            var (ans, opn) = (run.Voices[0].Mobile, run.Voices[1].Mobile);
+            if (Enabled && ResidentTalk && !ans.Deleted && ans.Alive && !opn.Deleted && opn.Alive && ans.Map == opn.Map &&
+                ans.InRange(opn, Range) && TownsfolkTalk.IsTownsperson(ans) && TownsfolkTalk.IsTownsperson(opn) &&
+                !Conversation.HasPartner(ans) && !Conversation.HasPartner(opn) && Conversation.Partner(run.Player) == null &&
+                !ans.Hidden && run.Player is { Deleted: false, Alive: true } pm && Online(pm) && pm.Map == ans.Map &&
+                pm.InRange(ans, Range))
+            {
+                ans.Direction = ans.GetDirectionTo(run.Aside != null ? pm : opn);
+                Speak(ans, run.Fallback);
+                if (run.Aside != null)
+                {
+                    try
+                    {
+                        run.OnAside?.Invoke(run.Fallback);
+                    }
+                    catch (Exception ex)
+                    {
+                        logger.Warning(ex, "Exchange {Id}: the aside's listener failed", run.Id);
+                    }
+                }
+            }
+        }
+
+        if (run.Lines > 0 && run.React == null && run.ScenePlace == null)   // a resident talk records nothing
         {
             RecordTalk(run); // Stage A3: also when it was cut off after a line - they did talk. C1: a reaction is not a talk.
         }
@@ -911,9 +1136,11 @@ public static class Exchange
         _revision.Clear();
         _restUntil.Clear();
         _since.Clear();
-        Started = Completed = LinesSaid = 0;
+        Started = Completed = LinesSaid = AsidesStarted = 0;
         LastEnd = "";
         NpcRest = TimeSpan.FromMinutes(4);
+        ResidentRest = TimeSpan.FromSeconds(90);
+        ResidentTalk = false;
         RepliesBetween = 2;
         StepBudget = TimeSpan.FromSeconds(6);
         PauseMin = TimeSpan.FromSeconds(2);
@@ -940,6 +1167,8 @@ public static class Exchange
     internal static void SetMemoryForTests(bool on) => MemoryOn = on;
 
     internal static void SetReactionsForTests(bool on) => Reactions = on;
+
+    internal static void SetResidentTalkForTests(bool on) => ResidentTalk = on;
 
     internal static void SetAfterFarewellForTests(bool on) => AfterFarewell = on;
 }
